@@ -247,3 +247,9 @@ export function crearEstadoVacio(): EstadoApp {
     cuadrantes: {},
   };
 }
+
+/** ¿Sigue en activo alguna de las personas ficticias del ejemplo? */
+export function esEjemplo(estado: EstadoApp): boolean {
+  const ficticias = new Map(crearPersonas().map((p) => [p.id, p.codigo]));
+  return estado.personas.some((p) => p.activa && ficticias.get(p.id) === p.codigo);
+}

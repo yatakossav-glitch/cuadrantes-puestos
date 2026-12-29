@@ -26,6 +26,7 @@ import { Incidencias } from './secciones/Incidencias';
 import { Rotacion } from './secciones/Rotacion';
 import { Cuadrante } from './secciones/Cuadrante';
 import { PanelValidacion } from './secciones/PanelValidacion';
+import { esEjemplo } from '../datos-ejemplo/ejemplo';
 import { CATALOGO } from '../reglas/catalogo';
 import { validarSemana } from '../validacion/validador';
 import { crearIndice } from '../validacion/indice';
@@ -143,7 +144,7 @@ export function App({ almacen, avisosCarga = [], avisoArranque = null, textoIleg
             onClick={() => almacen.deshacer()}
             title={descDeshacer ? `Deshacer: ${descDeshacer} (Ctrl+Z)` : 'Nada que deshacer'}
           >
-            <IconoDeshacer /> Deshacer
+            <IconoDeshacer /> <span class="texto-boton">Deshacer</span>
           </button>
           <button
             type="button"
@@ -152,10 +153,21 @@ export function App({ almacen, avisosCarga = [], avisoArranque = null, textoIleg
             onClick={() => almacen.rehacer()}
             title={descRehacer ? `Rehacer: ${descRehacer} (Ctrl+Y)` : 'Nada que rehacer'}
           >
-            <IconoRehacer /> Rehacer
+            <IconoRehacer /> <span class="texto-boton">Rehacer</span>
           </button>
         </div>
       </header>
+
+      {esEjemplo(estado) && (
+        <div class="banda ejemplo" role="status">
+          <div>
+            <strong>Datos de ejemplo.</strong> Estas personas no existen: puedes probar sin miedo.
+          </div>
+          <button type="button" class="boton" onClick={() => setSeccion('datos')}>
+            Cargar mis datos
+          </button>
+        </div>
+      )}
 
       {errorGuardado !== null && (
         <div class="banda error" role="alert">
@@ -243,7 +255,7 @@ export function App({ almacen, avisosCarga = [], avisoArranque = null, textoIleg
                 <Cuadrante almacen={almacen} resultado={validacion.resultado} foco={foco} alCambiarSemana={setLunes} peticion={peticion} alImportarHorario={(l) => {
                   setPeticionHorario({ lunes: l, nonce: Date.now() });
                   setSeccion('horarios');
-                }} />
+                }} alIrAIncidencias={() => setSeccion('incidencias')} />
                 <PanelValidacion
                   resultado={validacion.resultado}
                   resumen={validacion.resumen}

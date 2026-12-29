@@ -3,17 +3,13 @@ import { leerClaveDeFilas, leerClaveDeTexto, type LecturaClave } from '../../cla
 import { ErrorExcel, leerHojas, traducirExcel } from '../../clave/excel';
 import type { EstadoApp } from '../../modelo/tipos';
 import { conNombres, nombreDe, olvidarClave, recordarClave, usarClave, usarNuevaClave } from '../claveLocal';
+import { bytesDe } from '../archivoTabla';
+import { descargar } from '../descargar';
 import { IconoExportar, IconoUsuarios } from '../iconos';
 
 type Mensaje = { tipo: 'ok' | 'error' | 'aviso'; texto: string; lista?: string[] };
 
-const MAX_ARCHIVO = 20 * 1024 * 1024;
 const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
-async function bytesDe(archivo: File): Promise<Uint8Array<ArrayBuffer>> {
-  if (archivo.size > MAX_ARCHIVO) throw new ErrorExcel('El archivo es demasiado grande.');
-  return new Uint8Array(await archivo.arrayBuffer());
-}
 
 async function leerArchivoClave(archivo: File): Promise<LecturaClave> {
   const datos = await bytesDe(archivo);
@@ -24,17 +20,6 @@ async function leerArchivoClave(archivo: File): Promise<LecturaClave> {
     if (ultimo.ok) return ultimo;
   }
   return ultimo;
-}
-
-function descargar(datos: Uint8Array<ArrayBuffer>, nombre: string): void {
-  const url = URL.createObjectURL(new Blob([datos], { type: TIPO_XLSX }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nombre;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 const textoError = (e: unknown): string => (e instanceof ErrorExcel ? e.message : 'No se ha podido leer el archivo.');
@@ -95,7 +80,7 @@ export function Clave({ estado }: { estado: EstadoApp }) {
       const r = await traducirExcel(await bytesDe(f), conNombres);
       if (r.cambios === 0) setMsgExcel({ tipo: 'aviso', texto: 'Ese Excel no contiene ningún código de tu clave.' });
       else {
-        descargar(r.datos, `${f.name.replace(/\.xlsx$/i, '').replace(/_?PSEUDONIMIZADO/i, '')}_CON_NOMBRES.xlsx`);
+        descargar(r.datos, `${f.name.replace(/\.xlsx$/i, '').replace(/_?PSEUDONIMIZADO/i, '')}_CON_NOMBRES.xlsx`, TIPO_XLSX);
         setMsgExcel({ tipo: 'ok', texto: `Listo: ${r.cambios === 1 ? '1 texto cambiado' : `${r.cambios} textos cambiados`}. Se ha descargado con los nombres; no lo compartas con una IA.` });
       }
     } catch (e) {

@@ -740,3 +740,16 @@ Regla: **los datos de la app solo llevan códigos; el nombre es una capa de pint
   códigos por nombres al pintar (texto, `title`, `aria-label`); `translate={false}` excluye un elemento. Los campos editables no se tocan.
 - «Exportar sin alias» pasa a estar marcada por defecto en Datos.
 - Excepción pedida por el usuario a «sin subir ni descargar archivos»: elegir el archivo de la clave o un Excel, y descargar el traducido. Todo es local.
+
+## 17. Fase 6: móvil, impresión y mover (tras una auditoría externa)
+
+- **Móvil (≤ 700 px):** `usarEstrecha` deja un solo día a la vista; la misma rejilla pasa a cuadrícula vertical solo con CSS (mismos botones y `data-clave`).
+  `componentes/Hoja.tsx` pone la ficha a pantalla completa (≤ 1000 px) y `.confirmacion` sale fija abajo.
+- **Mover e intercambiar:** `edicion/mover.ts` (puro): bloques enteros, solo los huecos de la persona elegida, nunca candados. Arrastrar con ratón, o
+  «Mover o intercambiar» y tocar el destino (móvil y teclado).
+- **Imprimir:** `componentes/Imprimir.tsx` pinta las tablas de `exportar/excel.ts` en `#impresion`, fuera de `#app`; `@page` A4 apaisado.
+- **Archivos:** horario por `.xlsx`/`.csv` y copias por archivo, además de pegar y copiar. `clave/numeros.ts` convierte fechas y horas de Excel según el
+  formato de la celda. Todo se lee en el dispositivo.
+- **Privacidad:** el nombre del horario ya **no** se guarda como alias salvo que se marque.
+- **Prioridad en palabras:** alta (peso ≥ 8), media (3–7), baja (< 3). El modelo sigue guardando el peso.
+- `esEjemplo` (datos-ejemplo) decide la banda «Datos de ejemplo».

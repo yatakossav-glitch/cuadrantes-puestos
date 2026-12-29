@@ -15,7 +15,7 @@ export const metadatos: MetadatosReglaGeneral<'maxMinutosDia'> = {
   pesoPorDefecto: 5,
   paramsPorDefecto: () => ({ maxMin: 270, excepciones: [] }),
   describir(params, datos) {
-    const base = `Máximo ${formatearDuracion(params.maxMin)} al día`;
+    const base = `Máximo ${formatearDuracion(params.maxMin)} al día en los puestos`;
     if (params.excepciones.length === 0) return base;
     const exc = params.excepciones.map((e) =>
       e.maxMin === null

@@ -31,7 +31,7 @@ export const metadatos: MetadatosReglaGeneral<'comidasEscalonadas'> = {
     const franjas = enumerar(
       params.franjas.map((f) => `${aHora(f.inicio)}–${aHora(f.fin)} (máx. ${f.maxPersonas})`),
     );
-    return `${dia1}: comida de ${formatearDuracion(params.duracionMin)} para jornadas de más de ${formatearDuracion(params.umbralJornadaMin)}, entre ${franjas}`;
+    return `${dia1}: comida de ${formatearDuracion(params.duracionMin)} para jornadas (de la entrada a la salida) de más de ${formatearDuracion(params.umbralJornadaMin)}, entre ${franjas}`;
   },
   validarParams(params) {
     const errores: string[] = [];

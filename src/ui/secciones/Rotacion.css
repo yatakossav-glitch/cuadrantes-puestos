@@ -21,3 +21,4 @@
   .rotacion-selector-semana { flex-direction: column; align-items: stretch; }
   .seccion-rotacion .fila > .boton.primario { white-space: normal; text-align: left; }
 }
+.rotacion-intro { margin: 0; }

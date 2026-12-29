@@ -14,6 +14,7 @@ import {
   impactoBorrarPuesto, impactoCambioPuesto, moverPuesto,
 } from '../../edicion/puestos';
 import { Confirmacion } from '../componentes/Confirmacion';
+import { Hoja } from '../componentes/Hoja';
 import { CampoFecha, CampoHora, CampoNumero, CampoTexto, Interruptor, ListaErrores, SelectorDias, usarValidezAgregada } from '../componentes/campos';
 import type { AlmacenApp } from '../estado';
 import { IconoDeArea } from '../iconos';
@@ -681,7 +682,11 @@ export function Puestos({ almacen }: { almacen: AlmacenApp }) {
             Añadir área
           </button>
         </nav>
-        <div class="detalle-puestos">
+        <Hoja
+          clase="detalle-puestos"
+          abierta={areaSel || puestoSel ? `${seleccion?.tipo}-${seleccion?.id}` : null}
+          alVolver={() => conConfirmacion('Tienes cambios sin guardar. ¿Descartarlos y volver a la lista?', () => setSeleccion(null))}
+        >
           {areaSel && <FichaArea
               key={`${areaSel.id}-${version}`}
               almacen={almacen}
@@ -719,7 +724,7 @@ export function Puestos({ almacen }: { almacen: AlmacenApp }) {
             />
           )}
           {!areaSel && !puestoSel && <p class="vacio">Elige un área o un puesto de la lista para ver su ficha.</p>}
-        </div>
+        </Hoja>
       </div>
     </div>
   );

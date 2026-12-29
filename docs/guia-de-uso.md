@@ -25,6 +25,20 @@ Guía rápida para hacer los cuadrantes semanales. Está pensada para consultarl
 
 ---
 
+## En un minuto
+
+En **Cuadrante** hay una tarjeta, **Pasos para hacer esta semana**, que dice qué toca y cómo va cada paso:
+
+1. **Importa el horario** (página Horarios: elige el Excel).
+2. **Apunta quién falta** (Incidencias).
+3. Pulsa **Generar semana**, luego **Empezar** y **Aplicar**.
+4. **Revisa los avisos** y cambia lo que quieras tocando el hueco.
+5. **Imprime** o copia a Excel.
+
+Si te equivocas, pulsa **Deshacer**. Mientras veas la banda **Datos de ejemplo**, las personas son inventadas y puedes probar sin miedo.
+
+---
+
 ## 2. Primer día: comprobar lo básico
 
 Arriba verás las secciones: Cuadrante, Personas, Puestos, Reglas, Rotación, Incidencias, Horarios y Datos.
@@ -46,8 +60,9 @@ Arriba verás las secciones: Cuadrante, Personas, Puestos, Reglas, Rotación, In
 - Al principio las reglas vienen como **«Pendiente de validar»**: son lo que se ha observado en tu Excel, pero aún no las has confirmado.
 - Abre cada regla de la lista, léela y ajústala si hace falta.
 - Si estás de acuerdo, pulsa **Validar**. Si no la quieres, **Descartar regla**.
+- Aunque estén pendientes, **ya se aplican**: no hace falta validarlas todas el primer día.
 - Si estás de acuerdo con todas, pulsa **Validar todas**.
-- Las reglas **obligatorias** no admiten excepciones. Las **preferibles** se intentan cumplir.
+- Las reglas **obligatorias** no admiten excepciones. Las **preferibles** se intentan cumplir según su prioridad: alta, media o baja.
 
 ---
 
@@ -55,12 +70,12 @@ Arriba verás las secciones: Cuadrante, Personas, Puestos, Reglas, Rotación, In
 
 ### Pasos
 
-1. Importa el horario que te han pasado en la página **Horarios** (justo debajo, «Importar el horario de la plantilla»). Si lo guardas y pulsas **Ir a la semana**, ya estarás en el Cuadrante de esa semana.
-2. Abre **Cuadrante** y elige la semana con **Semana anterior**, **Esta semana**, **Semana siguiente** o «Ir a la semana de».
+1. Importa el horario que te han pasado en la página **Horarios**. Si lo guardas y pulsas **Ir a la semana**, ya estarás en el Cuadrante de esa semana.
+2. Abre **Cuadrante** y elige la semana con **Semana anterior**, **Esta semana**, **Semana siguiente** o, en **Más**, «Ir a la semana de».
 3. Pulsa **Generar semana** (más abajo, los modos).
 4. Revisa el resultado y pulsa **Aplicar**.
 5. Mira el semáforo y corrige lo que haga falta.
-6. Copia a Excel (apartado 6).
+6. Imprime o copia a Excel (apartado 6).
 
 ### Importar el horario de la plantilla
 
@@ -69,13 +84,13 @@ El horario dice quién trabaja cada día y a qué horas; el cuadrante reparte de
 El horario que da la empresa es una tabla sin cabecera: una fila por persona con su **número de empleado**, su **nombre** y **una columna por cada día del año**, desde el 1 de enero. También vale con códigos como `A1234B` o `EMP-07`, sin la columna del nombre, o con solo una semana (siete columnas).
 
 1. Abre la página **Horarios**.
-2. En Excel, copia con Ctrl+C todas las filas de las personas, con su número y nombre y todos los días, y pégalas en «Pega aquí el horario copiado de Excel».
+2. Elige el archivo en **Archivo del horario** (.xlsx o .csv): se lee solo y puedes ir al punto 4. Si prefieres pegarlo, abre **O pegarlo desde Excel**, copia en Excel con Ctrl+C todas las filas de las personas, con su número y nombre y todos los días, y pégalas en «Pega aquí el horario copiado de Excel».
 3. Pulsa **Leer horario**. Verás en una frase lo detectado («6 personas · 365 días, del 01/01/2026 al 31/12/2026 · 51 semanas completas»). Si la tabla no trae fechas, comprueba el **Primer día de la tabla** (si el número de columnas de días es el de un año entero de este año, se propone el 1 de enero; si no, la aplicación te dice cuántas columnas ha contado y te pide el primer día); al cambiarlo se vuelve a leer. Si pegas otro texto, el primer día se vuelve a pedir.
 4. En **Semanas a guardar**, elige «Desde la semana del» y «hasta la semana del». Por defecto sale desde la semana actual hasta la última semana completa. Las semanas que la tabla solo cubre en parte (al principio y al final del año) no se pueden guardar.
 5. Revisa la **vista previa** de una semana (puedes cambiar de semana): cada persona y día con su turno, «No trabaja (V)» si la casilla solo trae un código, y «Cerrado» si nadie tiene nada ese día.
 6. Lee los **avisos**: los códigos sin horas («Códigos sin horario: L (412), V (96)…») significan que esos días no trabaja; no se guarda el motivo. «Nadie trabaja esos días (columna vacía para todos): 01/01, 06/01, 25/12…» marca los días sin abrir. Si una fila tiene más o menos días que las demás («La fila de 10000009 tiene 200 días y las demás 365»), los días que faltan no se dan por libres: esa persona no figura en esas semanas.
    - **Crear cierres para los días sin nadie** (marcada por defecto): al guardar, cierra todos los puestos activos en esos días, dentro de las semanas elegidas.
-7. Si hay personas nuevas, aparece «Se crearán N personas». Deja marcada «Guardar el nombre como alias (solo en este navegador)» si quieres ver el nombre, elige las áreas en las que quedan habilitadas (todas, por defecto) y pulsa **Crear las N personas**. El equipo (mañana, tarde o ambos) de cada persona nueva se deduce de sus horas: mañana si casi todos sus tramos empiezan antes del corte de mañana y tarde, tarde si casi todos empiezan después, y ambos si mezcla. Con horario de la plantilla en la semana, la regla «Respetar equipo» no se aplica a quien figura en él: su turno ya dice cuándo trabaja.
+7. Si hay personas nuevas, aparece «Se crearán N personas». El nombre no se guarda; marca «Guardar el nombre como alias (solo en este navegador)» solo si no usas la clave privada y quieres verlo, elige las áreas en las que quedan habilitadas (todas, por defecto) y pulsa **Crear las N personas**. El equipo (mañana, tarde o ambos) de cada persona nueva se deduce de sus horas: mañana si casi todos sus tramos empiezan antes del corte de mañana y tarde, tarde si casi todos empiezan después, y ambos si mezcla. Con horario de la plantilla en la semana, la regla «Respetar equipo» no se aplica a quien figura en él: su turno ya dice cuándo trabaja.
 8. Si hay personas activas que no figuran en ninguna de las semanas a guardar (por ejemplo, las de ejemplo EMP-xx), aparece **Desactivar las N personas que no figuran en el horario**. Pide confirmación, no borra a nadie y se deshace con un solo paso.
 9. Pulsa **Guardar el horario de N semanas**. Se te explicará el efecto (semanas nuevas y reemplazadas, asignaciones que quedan fuera de turno, personas activas que no figuran…) y confirmas. Si hay una hora mal escrita en esas semanas, se muestra y no deja guardar hasta que la corrijas en Excel y vuelvas a pegar.
 10. Pulsa **Ir a la semana del…** para abrir el Cuadrante en la primera semana guardada.
@@ -129,6 +144,8 @@ Pulsa **Ver incumplimientos** para ir a la lista. Cada aviso dice la persona, el
 5. Si el hueco es parte de un bloque, marca **Aplicar a todo el bloque** para cambiar todo el bloque a la vez.
 6. Pulsa **Cerrar** al terminar.
 
+**Mover o intercambiar.** En el ordenador, arrastra una casilla hasta otra. En el móvil, toca la casilla, pulsa **Mover o intercambiar** y toca el destino (puedes cambiar de día). Si el destino está ocupado, las dos personas se intercambian. Los bloques se mueven enteros y lo que tiene candado no se mueve. Los avisos se actualizan al momento.
+
 ### Candados
 
 - Dentro del editor, **Bloquear** pone un candado a esa asignación.
@@ -145,6 +162,7 @@ Pulsa **Ver incumplimientos** para ir a la lista. Cada aviso dice la persona, el
 
 ### Vistas del cuadrante
 
+- El número junto a cada área son sus huecos sin cubrir.
 - Hay una pestaña por área y una pestaña **Por persona**: elige a una persona y verás su semana.
 - Debajo del cuadrante, el panel de validación tiene los resúmenes **Por persona** (horas, días, desviación) y **Cobertura por puesto**.
 
@@ -152,7 +170,7 @@ Pulsa **Ver incumplimientos** para ir a la lista. Cada aviso dice la persona, el
 
 - Arriba a la derecha: **Deshacer** y **Rehacer**. También valen Ctrl+Z y Ctrl+Y.
 - Al pasar el ratón sobre el botón verás qué acción deshará.
-- **Vaciar semana** quita las asignaciones de la semana (puedes respetar los candados) y también se puede deshacer.
+- **Vaciar semana** (en **Más**) quita las asignaciones de la semana (puedes respetar los candados) y también se puede deshacer.
 
 ---
 
@@ -270,7 +288,11 @@ Mejor no borrar a la persona: si la desactivas o le pones fecha de baja, conserv
 
 ---
 
-## 6. Pasar a Excel
+## 6. Imprimir y pasar a Excel
+
+**Imprimir:** pulsa **Imprimir**, elige un área, todas las áreas (una hoja por área) o por persona, y pulsa **Imprimir o guardar PDF**. Sale en A4 apaisado, con nombres si los estás viendo en pantalla.
+
+**Excel:**
 
 1. En el Cuadrante, pulsa **Copiar para Excel**.
 2. Elige el formato:
@@ -289,9 +311,8 @@ Si no sale nada, la semana está vacía en ese formato.
 
 - Funciona todo, pero es más cómodo en ordenador para editar.
 - Las secciones se desplazan de lado en la barra de arriba.
-- **Gira el móvil** para ver mejor la rejilla del cuadrante.
-- La rejilla se desplaza **dentro de su caja**: arrastra con el dedo dentro de ella.
-- Las fichas se muestran en una sola columna.
+- El cuadrante enseña **un día cada vez**: cámbialo con los botones Lun, Mar, Mié… Un punto naranja avisa de huecos sin cubrir.
+- Al tocar una persona, un puesto o una regla se abre su ficha a pantalla completa. Vuelve con **Volver a la lista**.
 - Los datos del móvil son distintos de los del ordenador. Usa la copia de seguridad para pasar de uno a otro.
 
 ---

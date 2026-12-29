@@ -89,6 +89,7 @@ describe('Horarios', () => {
     expect((raiz.querySelector('#hp-desde') as HTMLInputElement).value).toBe('2026-11-23');
     expect(raiz.textContent).toContain('Se guardarán 5 semanas.');
     expect(raiz.querySelector('caption')?.textContent).toContain('23/11/2026');
+    await act(() => (raiz.querySelector('#hp-alias') as HTMLInputElement).click());
     await act(() => boton('Crear las 3 personas').click());
     const nuevas = almacen.obtener().personas.slice(antes);
     expect(nuevas.map((p) => [p.codigo, p.alias])).toEqual([['10000001', 'PERSONA 1'], ['10000002', 'PERSONA 2'], ['10000003', 'PERSONA 3']]);
@@ -101,17 +102,34 @@ describe('Horarios', () => {
     expect(raiz.textContent).toContain('Ir a la semana del 23/11/2026');
   });
 
-  it('sin alias ni habilitaciones si se desmarcan las casillas', async () => {
+  it('de entrada no guarda el nombre, y respeta las áreas desmarcadas', async () => {
     const almacen = await montar();
     const antes = almacen.obtener().personas.length;
     await pegar(anual(['10000001']));
-    await act(() => (raiz.querySelector('#hp-alias') as HTMLInputElement).click());
     const primeraArea = raiz.querySelector<HTMLInputElement>('input[id^="hp-area-"]')!;
     await act(() => primeraArea.click());
     await act(() => boton('Crear la persona').click());
     const nueva = almacen.obtener().personas[antes]!;
     expect(nueva.alias).toBeNull();
+    expect(JSON.stringify(almacen.obtener())).not.toContain('PERSONA 1');
     expect(nueva.habilitaciones).not.toContain(primeraArea.id.replace('hp-area-', ''));
+  });
+
+  it('lee el horario de un archivo y avisa si no lo es', async () => {
+    await montar();
+    const input = raiz.querySelector<HTMLInputElement>('#hp-archivo')!;
+    const elegir = async (texto: string) => {
+      Object.defineProperty(input, 'files', { configurable: true, value: [new File([texto], 'horario.csv')] });
+      await act(async () => {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 50));
+      });
+    };
+    await elegir('hola');
+    expect(raiz.querySelector('[role=alert]')?.textContent).toContain('No he encontrado un horario');
+    await elegir(anual(['10000001', '10000002']));
+    expect(raiz.querySelector('[role=alert]')).toBeNull();
+    expect(raiz.textContent).toContain('2 personas · 365 días');
   });
 
   it('cambiar el primer día relee la tabla', async () => {

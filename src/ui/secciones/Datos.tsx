@@ -8,6 +8,8 @@ import { exportarRespaldo, importarRespaldo } from '../../persistencia/respaldo'
 import type { FechaISO } from '../../modelo/tipos';
 import { Clave } from './Clave';
 import { Confirmacion } from '../componentes/Confirmacion';
+import { descargar } from '../descargar';
+import { hoyISO } from '../../modelo/fechas';
 import { IconoCopiar, IconoExportar, IconoImportar } from '../iconos';
 
 type Mensaje = { tipo: 'ok' | 'error' | 'aviso'; texto: string; lista?: string[] };
@@ -98,7 +100,7 @@ export function Datos({ almacen, textoIlegible }: { almacen: AlmacenApp; textoIl
     }
   }
 
-  async function generar() {
+  async function generar(comoArchivo: boolean) {
     setGenerando(true);
     setMsgExportar(null);
     setCaducada(false);
@@ -110,7 +112,11 @@ export function Datos({ almacen, textoIlegible }: { almacen: AlmacenApp; textoIl
         return;
       }
       setCopia(texto);
-      setMsgExportar({ tipo: 'ok', texto: 'Copia de seguridad generada. Cópiala y guárdala en un lugar seguro.' });
+      if (comoArchivo) descargar(texto, `copia_cuadrantes_${hoyISO()}.txt`, 'text/plain');
+      setMsgExportar({
+        tipo: 'ok',
+        texto: comoArchivo ? 'Copia descargada. Guárdala en un lugar seguro.' : 'Copia de seguridad generada. Cópiala y guárdala en un lugar seguro.',
+      });
     } catch (e) {
       setMsgExportar({ tipo: 'error', texto: `No se pudo generar la copia: ${e instanceof Error ? e.message : 'error desconocido'}.` });
     } finally {
@@ -145,6 +151,19 @@ export function Datos({ almacen, textoIlegible }: { almacen: AlmacenApp; textoIl
           : { tipo: 'aviso', texto: 'No se pudo copiar automáticamente. El texto está seleccionado: pulsa Ctrl+C (o Cmd+C).' },
       );
     }
+  }
+
+  async function elegirCopia(input: HTMLInputElement) {
+    const f = input.files?.[0];
+    if (!f) return;
+    setMsgImportar(null);
+    try {
+      setTexto((await f.text()).trim());
+      setConfirmando('importar');
+    } catch {
+      setMsgImportar({ tipo: 'error', texto: 'No se ha podido leer el archivo.' });
+    }
+    input.value = '';
   }
 
   async function importar() {
@@ -194,14 +213,21 @@ export function Datos({ almacen, textoIlegible }: { almacen: AlmacenApp; textoIl
 
       <section class="tarjeta" aria-labelledby="titulo-exportar">
         <h3 id="titulo-exportar">Exportar</h3>
-        <p class="ayuda">Genera un texto con todos los datos para guardarlo o llevarlo a otro ordenador.</p>
+        <p class="ayuda">Descarga un archivo con todos los datos para guardarlo o llevarlo a otro dispositivo.</p>
         <label class="casilla">
           <input type="checkbox" checked={sinAlias} onChange={(e) => setSinAlias(e.currentTarget.checked)} />
           <span>Exportar sin alias</span>
         </label>
         <div class="fila">
-          <button type="button" class="boton primario" onClick={generar} disabled={generando}>
-            <IconoExportar /> Generar copia de seguridad
+          <button type="button" class="boton primario" onClick={() => void generar(true)} disabled={generando}>
+            <IconoExportar /> Descargar copia
+          </button>
+        </div>
+        <details>
+          <summary>O copiarla como texto</summary>
+        <div class="fila">
+          <button type="button" class="boton" onClick={() => void generar(false)} disabled={generando}>
+            Generar copia de seguridad
           </button>
         </div>
         <label class="campo">
@@ -213,12 +239,19 @@ export function Datos({ almacen, textoIlegible }: { almacen: AlmacenApp; textoIl
             <IconoCopiar /> Copiar al portapapeles
           </button>
         </div>
+        </details>
         <Aviso mensaje={msgExportar} />
       </section>
 
       <section class="tarjeta" aria-labelledby="titulo-importar">
         <h3 id="titulo-importar">Importar</h3>
-        <p class="ayuda">Pega una copia de seguridad. Sustituirá todos los datos actuales.</p>
+        <p class="ayuda">Elige el archivo de una copia de seguridad. Sustituirá todos los datos actuales.</p>
+        <label class="campo">
+          <span>Archivo de la copia</span>
+          <input type="file" id="datos-archivo" accept=".txt,.json,text/plain" onChange={(e) => void elegirCopia(e.currentTarget)} />
+        </label>
+        <details>
+          <summary>O pegar el texto</summary>
         <label class="campo">
           <span>Texto de la copia</span>
           <textarea value={texto} rows={4} onInput={(e) => setTexto(e.currentTarget.value)} />
@@ -234,6 +267,7 @@ export function Datos({ almacen, textoIlegible }: { almacen: AlmacenApp; textoIl
             <IconoImportar /> Importar
           </button>
         </div>
+        </details>
         {confirmando === 'importar' && (
           <Confirmacion
             id="conf-importar"

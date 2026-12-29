@@ -57,7 +57,7 @@ describe('PanelValidacion', () => {
   it('ámbar y rojo cuentan incumplimientos', async () => {
     await montar(resultado([inc({ dura: false }), inc({ dura: false })], 'ambar', 6));
     expect(raiz.querySelector('[role=status]')!.textContent).toContain('Solo preferencias sin cumplir (2)');
-    expect(raiz.textContent).toContain('Penalización blanda total: 6');
+    expect(raiz.textContent).toContain('Puntos por preferencias sin cumplir: 6');
     render(null, raiz);
     raiz.remove();
     await montar(resultado([inc({}), inc({ dura: false })]));

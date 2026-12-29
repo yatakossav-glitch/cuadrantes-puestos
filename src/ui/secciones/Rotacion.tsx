@@ -486,6 +486,11 @@ export function Rotacion({ almacen, lunesVisible }: { almacen: AlmacenApp; lunes
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   return (
     <div class="seccion-rotacion">
+      <h2>Rotación</h2>
+      <p class="mensaje aviso rotacion-intro">
+        <strong>Solo la necesitas si las semanas se repiten por turnos.</strong> Por ejemplo: una semana va de mañana y la siguiente de tarde (semanas A y
+        B). Si cada semana importas el horario de la plantilla, manda ese horario y puedes saltarte esta página.
+      </p>
       <Ciclo almacen={almacen} estado={estado} pedir={setPendiente} />
       <Calendario estado={estado} lunesVisible={lunesVisible} />
       <SemanasTipo almacen={almacen} estado={estado} lunesVisible={lunesVisible} pedir={setPendiente} />

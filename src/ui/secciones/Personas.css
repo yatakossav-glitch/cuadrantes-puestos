@@ -26,3 +26,25 @@
   .personas { grid-template-columns: minmax(0, 1fr); }
   .personas-lista { overflow-x: auto; }
 }
+
+@media (max-width: 700px) {
+  .personas-filtros { display: grid; grid-template-columns: 1fr 1fr; }
+  .personas-filtros input[type='search'], .personas-filtros select { width: 100%; }
+  .personas-tabla-marco { max-height: none; overflow: visible; border: 0; background: none; }
+  .personas-tabla, .personas-tabla tbody { display: block; font-size: 14px; }
+  .personas-tabla thead { display: none; }
+  .personas-tabla tr {
+    display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0 10px;
+    margin-bottom: 6px; padding: 8px 12px; background: var(--superficie); border-radius: var(--radio-tarjeta); box-shadow: var(--sombra);
+  }
+  .personas-tabla tr.seleccionada { background: var(--acento-fondo); }
+  .personas-tabla td { padding: 0; border: 0; }
+  .personas-tabla .enlace-fila { min-height: 40px; }
+  .personas-tabla .celda-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .personas-tabla .celda-activa { grid-column: 4; grid-row: 1; padding-left: 12px; }
+  .personas-tabla .celda-activa input { width: 22px; height: 22px; }
+  .personas-tabla .celda-areas { grid-column: 1 / 4; grid-row: 2; color: var(--texto-suave); font-size: 13px; }
+  .personas-tabla td.num { grid-column: 4; grid-row: 2; font-size: 0; }
+  .personas-tabla td.num:not([data-n='0'])::after { content: attr(data-n) ' restr.'; font-size: 12px; color: var(--texto-suave); }
+}
+@media (max-width: 1000px) { .hoja .personas-acciones { position: static; } }

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { AlmacenApp } from '../estado';
 import { usarAlmacen } from '../usarAlmacen';
+import { conNombres, usarClave } from '../claveLocal';
 import type { EstadoApp, FechaISO, Id, Incidencia } from '../../modelo/tipos';
 import { formatearDiaFecha, hoyISO } from '../../modelo/fechas';
 import {
@@ -133,6 +134,7 @@ export function Incidencias({
   alIrASemana: (lunes: FechaISO, recubrir: boolean) => void;
 }) {
   const estado = usarAlmacen(almacen);
+  const { clave } = usarClave();
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('proximas');
@@ -162,10 +164,11 @@ export function Incidencias({
         const m = momentoIncidencia(i, hoy);
         if (filtro === 'proximas' && m === 'pasada') return false;
         if (filtro === 'pasadas' && m !== 'pasada') return false;
-        return q === '' || describirIncidencia(i, estado).toLowerCase().includes(q);
+        const texto = describirIncidencia(i, estado);
+        return q === '' || texto.toLowerCase().includes(q) || conNombres(texto).toLowerCase().includes(q);
       })
       .sort((a, b) => a.desde.localeCompare(b.desde) || a.hasta.localeCompare(b.hasta));
-  }, [estado, filtro, busqueda, hoy]);
+  }, [estado, filtro, busqueda, hoy, clave]);
 
   function nuevaAusencia() {
     const primera = personasOrdenadas.find((p) => p.activa) ?? personasOrdenadas[0];
@@ -344,7 +347,7 @@ export function Incidencias({
           </select>
         </div>
         <div class="campo">
-          <label for="inc-buscar">Buscar por código o puesto</label>
+          <label for="inc-buscar">{clave ? 'Buscar por nombre, código o puesto' : 'Buscar por código o puesto'}</label>
           <input id="inc-buscar" type="search" value={busqueda} onInput={(e) => setBusqueda(e.currentTarget.value)} />
         </div>
       </div>

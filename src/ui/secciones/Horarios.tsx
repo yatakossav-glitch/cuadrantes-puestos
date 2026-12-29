@@ -23,7 +23,10 @@ import { Confirmacion } from '../componentes/Confirmacion';
 import { CampoFecha, CampoHora, CampoTexto, Interruptor, ListaErrores } from '../componentes/campos';
 import type { AlmacenApp } from '../estado';
 import { usarAlmacen } from '../usarAlmacen';
+import { usarEstrecha } from '../usarEstrecha';
 import { ponerCodigosEnHorario, type HorarioConCodigos } from '../../clave/clave';
+import { ErrorExcel } from '../../clave/excel';
+import { textosDeArchivo } from '../archivoTabla';
 import { usarClave } from '../claveLocal';
 import './Horarios.css';
 
@@ -301,7 +304,8 @@ export function Horarios({ almacen, alIrASemana, peticion = null }: PropsHorario
   const [primerDiaPuesto, setPrimerDiaPuesto] = useState<FechaISO | null>(null);
   const [conCierres, setConCierres] = useState(true);
   const [desactivando, setDesactivando] = useState(false);
-  const [conAlias, setConAlias] = useState(true);
+  const [conAlias, setConAlias] = useState(false);
+  const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
   const [sinHabilitar, setSinHabilitar] = useState<ReadonlySet<Id>>(new Set());
   const [confirmando, setConfirmando] = useState(false);
   const [guardado, setGuardado] = useState<{ primera: FechaISO; semanas: number } | null>(null);
@@ -364,6 +368,7 @@ export function Horarios({ almacen, alIrASemana, peticion = null }: PropsHorario
   const cierresACrear = conCierres && horarios.length > 0 ? cierresNuevos(estado, diasSinNadie) : 0;
   const sinFigurar = useMemo(() => personasSinHorario(estado, horarios), [estado, horarios]);
 
+  const estrecha = usarEstrecha();
   const { clave } = usarClave();
   const [emparejado, setEmparejado] = useState<HorarioConCodigos | null>(null);
 
@@ -381,6 +386,29 @@ export function Horarios({ almacen, alIrASemana, peticion = null }: PropsHorario
     setConfirmando(false);
     setGuardado(null);
     setMensaje(null);
+  }
+
+  async function elegirArchivo(input: HTMLInputElement) {
+    const f = input.files?.[0];
+    if (!f) return;
+    setErrorArchivo(null);
+    try {
+      // De todas las hojas, la que tenga más filas con forma de horario.
+      let mejor = { texto: '', filas: 0 };
+      for (const texto of await textosDeArchivo(f)) {
+        const filas = leerCalendario(texto, estado, letras, { primerDia: null, usarLetras }).filas.length;
+        if (filas > mejor.filas) mejor = { texto, filas };
+      }
+      if (mejor.filas === 0) setErrorArchivo('No he encontrado un horario en ese archivo: hace falta una fila por persona y una columna por día.');
+      else if (area.current) {
+        area.current.value = mejor.texto;
+        setHayTexto(true);
+        leer(null);
+      }
+    } catch (e) {
+      setErrorArchivo(e instanceof ErrorExcel ? e.message : 'No se ha podido leer el archivo.');
+    }
+    input.value = '';
   }
 
   function crearPersonas() {
@@ -436,7 +464,21 @@ export function Horarios({ almacen, alIrASemana, peticion = null }: PropsHorario
       <h2 id="titulo-horarios" ref={titulo} tabIndex={-1}>Horarios</h2>
       <p class="ayuda">Con el horario de la plantilla, el cuadrante solo reparte a cada persona dentro de su turno.</p>
 
-      <h3>1. Pega el horario</h3>
+      <h3>1. Elige el horario</h3>
+      <label class="campo">
+        <span>Archivo del horario (.xlsx o .csv)</span>
+        <input type="file" id="hp-archivo" accept=".xlsx,.csv,.tsv,.txt" onChange={(e) => void elegirArchivo(e.currentTarget)} />
+      </label>
+      {errorArchivo && (
+        <div class="mensaje error" role="alert">
+          {errorArchivo}
+        </div>
+      )}
+      <p class="ayuda">
+        Los nombres del archivo no se guardan, salvo que marques más abajo la casilla del alias: la app se queda con el número o código de cada persona.
+      </p>
+      <details class="hp-pegar" open={!estrecha}>
+        <summary>O pegarlo desde Excel</summary>
       <label class="campo">
         <span>Pega aquí el horario copiado de Excel</span>
         <textarea
@@ -451,9 +493,11 @@ export function Horarios({ almacen, alIrASemana, peticion = null }: PropsHorario
         />
       </label>
       <p class="ayuda" id="hp-ayuda-pegar">
-        Copia en Excel todas las filas de las personas, con su número y nombre y todos los días, y pégalas aquí. Valen horas como 15:20 22:10, turnos
-        partidos (08:30 14:00 17:00 21:00) y códigos como L o V (ese día no trabaja).
+        Copia en Excel todas las filas de las personas, con su número y nombre y todos los días, y pégalas aquí. Valen horas como «15:20 22:10», turnos
+        partidos («08:30 14:00 17:00 21:00») y códigos como L o V (ese día no trabaja).
       </p>
+
+      </details>
 
       <Interruptor
         id="hp-usar-letras"

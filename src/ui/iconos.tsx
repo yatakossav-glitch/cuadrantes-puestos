@@ -209,3 +209,23 @@ export function IconoDeArea({ icono, ...p }: PropsIcono & { icono: IconoArea }) 
   const Componente = POR_AREA[icono];
   return <Componente {...p} />;
 }
+export const IconoImprimir = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M7 9V3h10v6" />
+    <path d="M7 17H4v-8h16v8h-3" />
+    <path d="M7 14h10v7H7z" />
+  </Base>
+);
+export const IconoMover = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 8h15" />
+    <path d="m15 4 4 4-4 4" />
+    <path d="M20 16H5" />
+    <path d="m9 12-4 4 4 4" />
+  </Base>
+);
+export const IconoVolver = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="m14 5-7 7 7 7" />
+  </Base>
+);

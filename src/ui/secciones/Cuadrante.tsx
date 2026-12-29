@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { AlmacenApp } from '../estado';
 import { usarAlmacen } from '../usarAlmacen';
-import { diaSemana, enRango, fechasSemana, formatearDiaFecha, formatearFecha, hoyISO, lunesDe, sumarDias } from '../../modelo/fechas';
+import { NOMBRES_DIA_CORTO, diaSemana, enRango, fechasSemana, formatearDiaFecha, formatearFecha, hoyISO, lunesDe, sumarDias } from '../../modelo/fechas';
 import { aHora, formatearDuracion, formatearIntervalo } from '../../modelo/horas';
 import type {
   Area,
@@ -37,18 +37,21 @@ import {
   vaciarSemana,
   type HuecoEditable,
 } from '../../edicion/cuadrante';
+import { mover } from '../../edicion/mover';
 import { describirTurno, semanaConHorario, turnoDe } from '../../edicion/horarios';
 import { horarioDe } from '../../edicion/horario';
 import { crearIndice } from '../../validacion/indice';
 import { IconoSemaforo } from './PanelValidacion';
 import { Generar } from './Generar';
 import { CopiarExcel } from '../componentes/CopiarExcel';
+import { Imprimir } from '../componentes/Imprimir';
+import { usarEstrecha } from '../usarEstrecha';
 import { motor as motorReal } from '../../motor/motor';
 import type { Candidato, Motor } from '../../motor/contrato';
 import type { EjecutorMotor } from '../usarMotor';
 import { Confirmacion } from '../componentes/Confirmacion';
 import { CampoHora } from '../componentes/campos';
-import { IconoAusencia, IconoAviso, IconoCandado, IconoComida, IconoDeArea } from '../iconos';
+import { IconoAusencia, IconoAviso, IconoCandado, IconoComida, IconoDeArea, IconoMover } from '../iconos';
 import './Cuadrante.css';
 
 export interface FocoCuadrante {
@@ -68,9 +71,10 @@ export interface PropsCuadrante {
   ejecutar?: EjecutorMotor;
   /** Petición externa de ir a una semana y, si `recubrir`, lanzar «Completar huecos». */
   peticion?: { lunes: FechaISO; recubrir: boolean; nonce: number } | null;
-  /** Abre la importación del horario de la plantilla (Datos). */
   /** Abre Horarios para importar el horario de la semana indicada (la que se está viendo). */
   alImportarHorario?: (lunes: FechaISO) => void;
+  /** Abre Incidencias para apuntar una ausencia o un cierre. */
+  alIrAIncidencias?: () => void;
 }
 
 const PX_POR_MINUTO = 1.5;
@@ -169,7 +173,7 @@ function puestoCerrado(estado: EstadoApp, puestoId: Id, fecha: FechaISO): boolea
 
 // ───────────────────────── Componente principal ─────────────────────────
 
-export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = motorReal, ejecutar, peticion = null, alImportarHorario }: PropsCuadrante) {
+export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = motorReal, ejecutar, peticion = null, alImportarHorario, alIrAIncidencias }: PropsCuadrante) {
   const estado = usarAlmacen(almacen);
   const raiz = useRef<HTMLDivElement>(null);
   const [lunes, setLunes] = useState<FechaISO>(() => lunesDe(hoyISO()));
@@ -182,6 +186,11 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
   const [personaVista, setPersonaVista] = useState<Id>('');
   const [formPausa, setFormPausa] = useState<FechaISO | null>(null);
   const celdaEditada = useRef<HTMLElement | null>(null);
+  const estrecha = usarEstrecha();
+  const [diaElegido, setDiaElegido] = useState<FechaISO>(hoyISO);
+  const [moviendo, setMoviendo] = useState<HuecoEditable | null>(null);
+  const arrastrado = useRef<HuecoEditable | null>(null);
+  const [avisoMover, setAvisoMover] = useState<{ texto: string; error: boolean } | null>(null);
   const [arranque, setArranque] = useState<{ modo: 'completarHuecos'; nonce: number } | null>(null);
 
   const alCambiarRef = useRef(alCambiarSemana);
@@ -215,6 +224,20 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
     }
     return lista;
   }, [asignaciones, estado]);
+  /** Huecos sin cubrir de la semana, por área y por área y día. */
+  const sinCubrir = useMemo(() => {
+    const n = new Map<string, number>();
+    const areaDe = new Map(estado.puestos.map((p) => [p.id, p.areaId]));
+    for (const h of crearIndice(estado, lunes, []).huecos()) {
+      if (porClave.has(claveHueco(h))) continue;
+      const a = areaDe.get(h.puestoId) ?? '';
+      for (const k of [a, `${a}|${h.fecha}`]) n.set(k, (n.get(k) ?? 0) + 1);
+    }
+    return n;
+  }, [estado, lunes, porClave]);
+  const huecosTotales = areas.reduce((s, a) => s + (sinCubrir.get(a.id) ?? 0), 0);
+  const fechas = fechasSemana(lunes);
+  const diaVisto = fechas.includes(diaElegido) ? diaElegido : lunes;
   const personas = useMemo(() => new Map(estado.personas.map((p) => [p.id, p])), [estado.personas]);
   const codigo = (id: Id): string => personas.get(id)?.codigo ?? 'persona desconocida';
 
@@ -248,6 +271,7 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
     }
     if (!fecha || (!nuevo.clave && !nuevo.pausaId && !nuevo.fueraId)) return;
     setLunes(lunesDe(fecha));
+    setDiaElegido(fecha);
     const areaId = puestoId ? estado.puestos.find((p) => p.id === puestoId)?.areaId : undefined;
     if (areaId) setPestana(areaId);
     else if (vista === 'persona' && !nuevo.fueraId) setPestana(areas[0]?.id ?? 'persona');
@@ -281,9 +305,33 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
     setEditando(null);
     setFormPausa(null);
     setVaciando(false);
+    setMoviendo(null);
+    setAvisoMover(null);
+  }
+
+  function moverA(origen: HuecoEditable, destino: HuecoEditable) {
+    setMoviendo(null);
+    if (claveHueco(origen) === claveHueco(destino)) return;
+    const r = mover(estado, lunes, origen, destino);
+    if (!r.ok) {
+      setAvisoMover({ texto: r.error, error: true });
+      return;
+    }
+    const quien = codigo(porClave.get(claveHueco(origen))?.personaId ?? '');
+    const puesto = estado.puestos.find((p) => p.id === destino.puestoId);
+    const lugar = `${puesto ? nombreCelda(puesto, destino.plaza) : 'otro puesto'}, ${formatearDiaFecha(destino.fecha)}`;
+    const texto = r.intercambio ? `Intercambiar a ${quien} y ${codigo(r.intercambio)} (${lugar})` : `Mover a ${quien} a ${lugar}`;
+    almacen.aplicar(texto, () => r.estado);
+    setEditando(null);
+    setAvisoMover({ texto: `Hecho: ${texto.charAt(0).toLowerCase()}${texto.slice(1)}. Si no te convence, pulsa Deshacer.`, error: false });
   }
 
   function abrirEditor(h: HuecoEditable, el: HTMLElement) {
+    if (moviendo) {
+      moverA(moviendo, h);
+      return;
+    }
+    setAvisoMover(null);
     celdaEditada.current = el;
     setTodoElBloque(true);
     setFormPausa(null);
@@ -338,26 +386,40 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
         </strong>
         <Generar almacen={almacen} lunes={lunes} ejecutar={ejecutar} arrancar={arranque} />
         <CopiarExcel estado={estado} lunes={lunes} />
-        <label class="cq-ir">
-          Ir a la semana de
-          <input
-            type="date"
-            value={lunes}
-            onChange={(e) => {
-              const v = e.currentTarget.value;
-              if (/^\d{4}-\d{2}-\d{2}$/.test(v)) irASemana(lunesDe(v));
-            }}
-          />
-        </label>
-        <button type="button" class="boton peligro cq-vaciar" onClick={() => setVaciando(true)} disabled={asignaciones.length === 0}>
-          Vaciar semana
-        </button>
+        <Imprimir estado={estado} lunes={lunes} areaId={area?.id ?? null} />
+        <details class="cq-mas">
+          <summary class="boton">Más</summary>
+          <div class="cq-mas-panel">
+            <label class="cq-ir">
+              Ir a la semana de
+              <input
+                type="date"
+                value={lunes}
+                onChange={(e) => {
+                  const v = e.currentTarget.value;
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) irASemana(lunesDe(v));
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              class="boton cq-vaciar"
+              onClick={(e) => {
+                e.currentTarget.closest('details')?.removeAttribute('open');
+                setVaciando(true);
+              }}
+              disabled={asignaciones.length === 0}
+            >
+              Vaciar semana
+            </button>
+          </div>
+        </details>
       </div>
 
       {resultado && (
         <div class={`cq-semaforo cq-semaforo-${resultado.semaforo}`} role="status" aria-live="polite">
           <IconoSemaforo semaforo={resultado.semaforo} />
-          <strong>{textoSemaforoCompacto(resultado)}</strong>
+          <strong>{asignaciones.length === 0 && resultado.incumplimientos.length > 0 && resultado.incumplimientos.every((i) => i.marca === 'hueco') ? 'Semana todavía sin hacer' : textoSemaforoCompacto(resultado)}</strong>
           <button
             type="button"
             class="boton cq-mini"
@@ -399,21 +461,15 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
         </section>
       )}
 
-      {semanaConHorario(estado, lunes) ? (
-        <p class="cq-aviso-horario" role="status">
-          Horario de la plantilla cargado: {personasQueTrabajan(estado, lunes)}{' '}
-          {personasQueTrabajan(estado, lunes) === 1 ? 'persona trabaja' : 'personas trabajan'} esta semana.
-        </p>
-      ) : (
-        <p class="cq-aviso-horario" role="status">
-          Esta semana no tiene horario de la plantilla: se puede asignar a cualquiera a cualquier hora.{' '}
-          {alImportarHorario && (
-            <button type="button" class="boton cq-mini" onClick={() => alImportarHorario(lunes)}>
-              Importar horario
-            </button>
-          )}
-        </p>
-      )}
+      <PasosSemana
+        estado={estado}
+        lunes={lunes}
+        huecos={huecosTotales}
+        vacia={asignaciones.length === 0}
+        resultado={resultado}
+        alImportarHorario={alImportarHorario}
+        alIrAIncidencias={alIrAIncidencias}
+      />
 
       {vaciando && (
         <div class="cq-vaciando">
@@ -441,6 +497,7 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
             id={`cq-pestana-${a.id}`}
             class="pestana"
             aria-selected={vista === a.id}
+            aria-label={(sinCubrir.get(a.id) ?? 0) > 0 ? `${a.nombre}, ${sinCubrir.get(a.id)} sin cubrir` : undefined}
             aria-controls="cq-panel"
             tabIndex={vista === a.id ? 0 : -1}
             onClick={() => {
@@ -451,6 +508,7 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
           >
             <IconoDeArea icono={a.icono} />
             {a.nombre}
+            {(sinCubrir.get(a.id) ?? 0) > 0 && <span class="cq-cuenta" data-n={sinCubrir.get(a.id)} aria-hidden="true" />}
           </button>
         ))}
         <button
@@ -471,6 +529,47 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
         </button>
       </div>
 
+      {moviendo && (
+        <div class="cq-moviendo" role="status">
+          <span>
+            Moviendo a <strong>{codigo(porClave.get(claveHueco(moviendo))?.personaId ?? '')}</strong>. Toca el hueco de destino; si está ocupado, se intercambian.
+          </span>
+          <button type="button" class="boton" onClick={() => setMoviendo(null)}>
+            Cancelar
+          </button>
+        </div>
+      )}
+      {avisoMover && !moviendo && (
+        <p class={`mensaje cq-aviso-mover ${avisoMover.error ? 'error' : 'ok'}`} role="status">
+          {avisoMover.texto}
+        </p>
+      )}
+
+      {estrecha && area && (
+        <div class="cq-dias" role="group" aria-label="Día que se ve">
+          {fechas.map((f, n) => {
+            const faltan = sinCubrir.get(`${area.id}|${f}`) ?? 0;
+            return (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={f === diaVisto}
+                aria-label={`${formatearDiaFecha(f)}${faltan > 0 ? `, ${faltan} sin cubrir` : ''}`}
+                onClick={() => {
+                  setDiaElegido(f);
+                  setEditando(null);
+                  setFormPausa(null);
+                }}
+              >
+                <span>{NOMBRES_DIA_CORTO[n]}</span>
+                <strong>{Number(f.slice(8))}</strong>
+                <span class={faltan > 0 ? 'cq-punto' : 'cq-punto cq-punto-ok'} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div id="cq-panel" role="tabpanel" aria-labelledby={`cq-pestana-${vista}`}>
         {vista === 'persona' ? (
           <VistaPersona
@@ -482,6 +581,7 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
             marcasAsignacion={marcasAsignacion}
             alIrA={(clave, areaId) => {
               setPestana(areaId);
+              setDiaElegido(leerClaveHueco(clave)?.fecha ?? lunes);
               setPendiente({ clave });
             }}
           />
@@ -505,12 +605,96 @@ export function Cuadrante({ almacen, resultado, foco, alCambiarSemana, motor = m
             formPausa={formPausa}
             alFormPausa={setFormPausa}
             motor={motor}
+            soloDia={estrecha ? diaVisto : null}
+            moviendo={moviendo}
+            alEmpezarMover={(h) => {
+              setMoviendo(h);
+              setEditando(null);
+              setAvisoMover(null);
+            }}
+            arrastrado={arrastrado}
+            alSoltar={moverA}
           />
         ) : (
           <p class="vacio">No hay áreas activas. Actívalas o créalas en Puestos.</p>
         )}
       </div>
     </div>
+  );
+}
+
+// ───────────────────────── Pasos de la semana ─────────────────────────
+
+/** Qué toca hacer esta semana y cómo va cada paso. */
+function PasosSemana({
+  estado, lunes, huecos, vacia, resultado, alImportarHorario, alIrAIncidencias,
+}: {
+  estado: EstadoApp;
+  lunes: FechaISO;
+  huecos: number;
+  vacia: boolean;
+  resultado: ResultadoValidacion | null;
+  alImportarHorario?: (lunes: FechaISO) => void;
+  alIrAIncidencias?: () => void;
+}) {
+  const conHorario = semanaConHorario(estado, lunes);
+  const trabajan = personasQueTrabajan(estado, lunes);
+  const fin = sumarDias(lunes, 6);
+  const incidencias = estado.incidencias.filter((i) => i.desde <= fin && i.hasta >= lunes).length;
+  const obligatorios = resultado?.incumplimientos.filter((i) => i.dura && i.marca !== 'hueco').length ?? 0;
+  const lista = !vacia && huecos === 0 && obligatorios === 0;
+  const paso = (hecho: boolean) => (hecho ? 'cq-paso cq-paso-hecho' : 'cq-paso');
+  return (
+    <details class="cq-pasos" open={!lista}>
+      <summary>{lista ? 'La semana está lista para repartir' : 'Pasos para hacer esta semana'}</summary>
+      <ol>
+        <li class={`${paso(conHorario)} cq-aviso-horario`}>
+          {conHorario ? (
+            <span>
+              Horario de la plantilla cargado: {trabajan} {trabajan === 1 ? 'persona trabaja' : 'personas trabajan'} esta semana.
+            </span>
+          ) : (
+            <span>Esta semana no tiene horario de la plantilla: se puede asignar a cualquiera a cualquier hora.</span>
+          )}
+          {!conHorario && alImportarHorario && (
+            <button type="button" class="boton cq-mini" onClick={() => alImportarHorario(lunes)}>
+              Importar horario
+            </button>
+          )}
+        </li>
+        <li class={paso(incidencias > 0)}>
+          <span>
+            {incidencias === 0
+              ? '¿Falta alguien o se cierra algún puesto? Apúntalo antes de generar.'
+              : `${incidencias} ${incidencias === 1 ? 'incidencia apuntada' : 'incidencias apuntadas'} esta semana.`}
+          </span>
+          {alIrAIncidencias && (
+            <button type="button" class="boton cq-mini" onClick={alIrAIncidencias}>
+              Apuntar incidencia
+            </button>
+          )}
+        </li>
+        <li class={paso(!vacia && huecos === 0)}>
+          <span>
+            {vacia
+              ? 'Pulsa «Generar semana» y la app reparte los puestos.'
+              : huecos === 0
+                ? 'Todos los huecos están cubiertos.'
+                : `${huecos === 1 ? 'Queda 1 hueco' : `Quedan ${huecos} huecos`} sin cubrir: genera otra vez o toca el hueco para elegir a alguien.`}
+          </span>
+        </li>
+        <li class={paso(!vacia && obligatorios === 0)}>
+          <span>
+            {vacia || obligatorios === 0
+              ? vacia ? 'Revisa los avisos.' : 'Sin avisos obligatorios.'
+              : `${obligatorios === 1 ? 'Hay 1 aviso obligatorio' : `Hay ${obligatorios} avisos obligatorios`} que revisar.`}
+          </span>
+        </li>
+        <li class="cq-paso">
+          <span>Reparte el cuadrante con «Imprimir» o «Copiar para Excel».</span>
+        </li>
+      </ol>
+    </details>
   );
 }
 
@@ -535,6 +719,13 @@ interface PropsVistaArea {
   formPausa: FechaISO | null;
   alFormPausa: (f: FechaISO | null) => void;
   motor: Pick<Motor, 'sugerir'>;
+  /** En pantallas estrechas se ve un solo día. */
+  soloDia: FechaISO | null;
+  moviendo: HuecoEditable | null;
+  alEmpezarMover: (h: HuecoEditable) => void;
+  /** Hueco que se está arrastrando con el ratón. */
+  arrastrado: { current: HuecoEditable | null };
+  alSoltar: (origen: HuecoEditable, destino: HuecoEditable) => void;
 }
 
 function VistaArea(p: PropsVistaArea) {
@@ -553,7 +744,7 @@ function VistaArea(p: PropsVistaArea) {
 
   return (
     <div class="cq-area" style={estiloArea}>
-      {fechasSemana(lunes).map((fecha) => {
+      {fechasSemana(lunes).filter((f) => p.soloDia === null || f === p.soloDia).map((fecha) => {
         const dia = diaSemana(fecha);
         const filas = puestos.filter((x) => x.dias.includes(dia) && enRango(fecha, x.vigenteDesde, x.vigenteHasta));
         const editaAqui = p.editando && p.editando.fecha === fecha && puestos.some((x) => x.id === p.editando?.puestoId);
@@ -634,7 +825,32 @@ function FilaPuesto(p: PropsVistaArea & { puesto: Puesto; plaza: number; fecha: 
               <button
                 key={f.id}
                 type="button"
-                class={`cq-celda${a ? '' : ' cq-vacia'}${principal ? ` cq-top-${principal}` : ''}`}
+                class={`cq-celda${a ? '' : ' cq-vacia'}${principal ? ` cq-top-${principal}` : ''}${p.moviendo && claveHueco(p.moviendo) === clave ? ' cq-origen' : ''}`}
+                draggable={a !== undefined && !a.bloqueada}
+                onDragStart={(e) => {
+                  p.arrastrado.current = hueco;
+                  e.dataTransfer?.setData('text/plain', persona?.codigo ?? '');
+                  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragEnd={() => {
+                  p.arrastrado.current = null;
+                }}
+                onDragOver={(e) => {
+                  if (!p.arrastrado.current) return;
+                  e.preventDefault();
+                  e.currentTarget.dataset.encima = '';
+                }}
+                onDragLeave={(e) => {
+                  delete e.currentTarget.dataset.encima;
+                }}
+                onDrop={(e) => {
+                  delete e.currentTarget.dataset.encima;
+                  const origen = p.arrastrado.current;
+                  p.arrastrado.current = null;
+                  if (!origen) return;
+                  e.preventDefault();
+                  p.alSoltar(origen, hueco);
+                }}
                 style={{
                   left: `calc(${((f.inicio - p.inicio) / (p.fin - p.inicio)) * 100}% + 1px)`,
                   width: `calc(${((f.fin - f.inicio) / (p.fin - p.inicio)) * 100}% - 2px)`,
@@ -645,6 +861,7 @@ function FilaPuesto(p: PropsVistaArea & { puesto: Puesto; plaza: number; fecha: 
                 aria-expanded={abierta}
                 onClick={(e) => p.alAbrir(hueco, e.currentTarget)}
               >
+                <span class="cq-hora" aria-hidden="true">{formatearIntervalo(f)}</span>
                 <span class="cq-codigo">
                   {a ? (persona?.codigo ?? '¿?') : <span class="cq-nadie">{aHora(f.inicio)}</span>}
                   {a?.bloqueada && <IconoCandado tamano={12} />}
@@ -811,6 +1028,9 @@ function EditorHueco(p: PropsVistaArea & { hueco: HuecoEditable }) {
         )}
         <button type="button" class="boton primario" onClick={() => asignarA(elegida)} disabled={!puedeAsignar}>
           Asignar
+        </button>
+        <button type="button" class="boton" onClick={() => p.alEmpezarMover(hueco)} disabled={bloqueada || !propia}>
+          <IconoMover /> Mover o intercambiar
         </button>
         <button type="button" class="boton" onClick={quitarTodo} disabled={bloqueada || actuales.length === 0}>
           Quitar

@@ -23,6 +23,7 @@ import {
 } from '../../reglas/metadatos-persona';
 import type { CampoParam } from '../../reglas/metadatos';
 import { Confirmacion } from '../componentes/Confirmacion';
+import { Hoja } from '../componentes/Hoja';
 import { EditorParams } from '../componentes/EditorParams';
 import {
   CampoDuracion,
@@ -343,7 +344,7 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
                 <th scope="col">{clave ? 'Nombre' : 'Alias'}</th>
                 <th scope="col">Equipo</th>
                 <th scope="col">Habilitaciones</th>
-                <th scope="col" class="num">Restr.</th>
+                <th scope="col" class="num"><abbr title="Restricciones">Restr.</abbr></th>
                 <th scope="col">Activa</th>
               </tr>
             </thead>
@@ -364,11 +365,11 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
                       {p.codigo}
                     </button>
                   </td>
-                  <td>{(clave && nombreDe(p.codigo)) ?? p.alias ?? ''}</td>
-                  <td>{NOMBRES_EQUIPO[p.equipo]}</td>
-                  <td>{nombresHabilitaciones(p, estado)}</td>
-                  <td class="num">{p.restricciones.length}</td>
-                  <td>
+                  <td class="celda-nombre">{(clave && nombreDe(p.codigo)) ?? p.alias ?? ''}</td>
+                  <td class="celda-equipo">{NOMBRES_EQUIPO[p.equipo]}</td>
+                  <td class="celda-areas">{nombresHabilitaciones(p, estado)}</td>
+                  <td class="num" data-n={p.restricciones.length}>{p.restricciones.length}</td>
+                  <td class="celda-activa">
                     <input
                       type="checkbox"
                       checked={p.activa}
@@ -384,7 +385,11 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
         </div>
       </div>
 
-      <div class="personas-ficha">
+      <Hoja
+        clase="personas-ficha"
+        abierta={guardada?.id ?? null}
+        alVolver={() => conConfirmacion(`Tienes cambios sin guardar en ${persona?.codigo ?? 'la ficha'}. ¿Descartarlos y volver a la lista?`, () => seleccionar(null))}
+      >
         {pendiente && (
           <Confirmacion
             id="personas-pendiente"
@@ -583,7 +588,7 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
             </div>
           </div>
         )}
-      </div>
+      </Hoja>
     </section>
   );
 }

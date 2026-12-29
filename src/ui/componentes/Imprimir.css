@@ -1,0 +1,16 @@
+#impresion { display: none; }
+@page { size: A4 landscape; margin: 10mm; }
+@media print {
+  body:has(#impresion) #app { display: none; }
+  #impresion { display: block; }
+  html, body { height: auto; background: #fff; }
+  .hoja-impresa { break-after: page; color: #000; font-size: 9pt; }
+  .hoja-impresa:last-child { break-after: auto; }
+  .hoja-impresa h1 { margin: 0 0 3mm; font-size: 14pt; }
+  .hoja-impresa table { width: 100%; border-collapse: collapse; table-layout: auto; }
+  .hoja-impresa thead { display: table-header-group; }
+  .hoja-impresa tr { break-inside: avoid; }
+  .hoja-impresa th, .hoja-impresa td { padding: 1mm 1.5mm; border: 0.3mm solid #999; text-align: left; vertical-align: top; }
+  .hoja-impresa th { background: #eee; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .hoja-impresa .otro-puesto td { border-top: 0.7mm solid #333; }
+}

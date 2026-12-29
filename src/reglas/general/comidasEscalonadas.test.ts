@@ -38,7 +38,7 @@ describe('regla comidasEscalonadas', () => {
 
   it('describe los parámetros del ejemplo', () => {
     expect(metadatos.describir(params, datos)).toBe(
-      'Domingo: comida de 1h para jornadas de más de 8h, entre 14:00–15:00 (máx. 5), 15:00–16:00 (máx. 6) y 16:00–17:00 (máx. 5)',
+      'Domingo: comida de 1h para jornadas (de la entrada a la salida) de más de 8h, entre 14:00–15:00 (máx. 5), 15:00–16:00 (máx. 6) y 16:00–17:00 (máx. 5)',
     );
   });
   it('acepta ejemplo y valores por defecto, que coinciden con el ejemplo', () => {

@@ -42,3 +42,8 @@
 .pv-barra { width: 90px; height: 8px; background: var(--fondo); border: 1px solid var(--borde-control); border-radius: 4px; overflow: hidden; }
 .pv-relleno { height: 100%; background: var(--aviso); }
 .pv-relleno.completo { background: var(--ok); }
+@media (max-width: 700px) {
+  .pv-tabla { font-size: 13px; }
+  .pv-tabla th, .pv-tabla td { padding: 6px 9px; }
+  .pv-tabla th[scope='row'], .pv-tabla thead th:first-child { position: sticky; left: 0; background: var(--superficie); }
+}

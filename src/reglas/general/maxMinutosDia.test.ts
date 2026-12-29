@@ -34,10 +34,10 @@ describe('regla maxMinutosDia', () => {
   const params = regla?.params as Parameters<typeof metadatos.describir>[0];
 
   it('describe los parámetros del ejemplo', () => {
-    expect(metadatos.describir(params, datos)).toBe('Máximo 4h30 al día (Pedidos Web: sin límite)');
+    expect(metadatos.describir(params, datos)).toBe('Máximo 4h30 al día en los puestos (Pedidos Web: sin límite)');
   });
   it('describe sin excepciones y con límite propio', () => {
-    expect(metadatos.describir({ maxMin: 270, excepciones: [] }, datos)).toBe('Máximo 4h30 al día');
+    expect(metadatos.describir({ maxMin: 270, excepciones: [] }, datos)).toBe('Máximo 4h30 al día en los puestos');
     expect(metadatos.describir({ maxMin: 270, excepciones: [{ areaId: IDS_EJEMPLO.areas.caja, maxMin: 300 }] }, datos)).toContain('Caja: 5h');
     expect(metadatos.describir({ maxMin: 270, excepciones: [{ areaId: 'x', maxMin: null }] }, datos)).toContain('área desconocida');
   });

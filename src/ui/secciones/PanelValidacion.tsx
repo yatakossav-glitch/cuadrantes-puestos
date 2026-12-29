@@ -235,7 +235,9 @@ export function PanelValidacion({ resultado, resumen, datos, lunes, alIr }: Prop
         <IconoSemaforo semaforo={resultado.semaforo} />
         <div>
           <strong>{textoSemaforo(resultado.semaforo, obligatorios.length, preferencias.length)}</strong>
-          <small class="pv-penalizacion">Penalización blanda total: {resultado.penalizacionBlanda}</small>
+          {resultado.penalizacionBlanda > 0 && (
+            <small class="pv-penalizacion">Puntos por preferencias sin cumplir: {resultado.penalizacionBlanda} (cuantos menos, mejor)</small>
+          )}
         </div>
       </div>
 

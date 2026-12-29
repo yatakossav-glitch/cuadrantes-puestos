@@ -9,8 +9,9 @@ import { nuevoId } from '../../modelo/ids';
 import type { AlmacenApp } from '../estado';
 import { usarAlmacen } from '../usarAlmacen';
 import { Confirmacion } from '../componentes/Confirmacion';
+import { Hoja } from '../componentes/Hoja';
 import { EditorParams } from '../componentes/EditorParams';
-import { CampoTexto, Interruptor, ListaErrores, SelectorDureza } from '../componentes/campos';
+import { CampoTexto, Interruptor, ListaErrores, NOMBRE_PRIORIDAD, SelectorDureza, prioridadDe } from '../componentes/campos';
 import { IconoAviso } from '../iconos';
 
 const NOMBRE_ESTADO: Record<EstadoValidacion, string> = {
@@ -25,7 +26,7 @@ const GRUPOS: { estado: EstadoValidacion; titulo: string }[] = [
   { estado: 'descartada', titulo: 'Descartadas' },
 ];
 
-const textoDureza = (r: ReglaGeneral) => (r.dura ? 'Obligatoria' : `Preferible (peso ${r.peso})`);
+const textoDureza = (r: ReglaGeneral) => (r.dura ? 'Obligatoria' : `Preferible, prioridad ${NOMBRE_PRIORIDAD[prioridadDe(r.peso)].toLowerCase()}`);
 
 type Confirmando = 'validarTodas' | 'borrar' | null;
 
@@ -164,8 +165,8 @@ export function Reglas({ almacen }: { almacen: AlmacenApp }) {
         <div class="reglas-banda" role="status">
           <IconoAviso />
           <p>
-            Hay {pendientes} {pendientes === 1 ? 'regla pendiente' : 'reglas pendientes'} de validar. Se cargaron a partir de un cuadrante real y
-            aún no están confirmadas.
+            Hay {pendientes} {pendientes === 1 ? 'regla pendiente' : 'reglas pendientes'} de validar. Ya se están aplicando, así que puedes trabajar
+            sin prisa: ábrelas una a una y pulsa «Validar» en las que sean correctas.
           </p>
           <button type="button" class="boton" onClick={() => setConfirmando('validarTodas')}>
             Validar todas
@@ -272,13 +273,26 @@ export function Reglas({ almacen }: { almacen: AlmacenApp }) {
                             }}
                           />
                           <label for={`regla-activa-${r.id}`} aria-hidden="true">
-                            Activa
+                            {r.activa ? 'Activa' : 'Desactivada'}
                           </label>
                         </div>
                         <p class="regla-descripcion">{describirRegla(r, estado)}</p>
                         <p class="regla-meta">
-                          {r.estado === 'descartada' ? 'Descartada: no se aplica' : `${textoDureza(r)} · ${NOMBRE_ESTADO[r.estado]}`}
-                          {r.estado !== 'descartada' && !r.activa ? ' · Desactivada' : ''}
+                          {r.estado === 'descartada' ? (
+                            'Descartada: no se aplica'
+                          ) : (
+                            <>
+                              <span class={r.dura ? 'insignia obligatoria' : 'insignia preferible'}>{textoDureza(r)}</span>
+                              {' · '}
+                              <span class={`insignia ${r.estado}`}>{NOMBRE_ESTADO[r.estado]}</span>
+                              {!r.activa && (
+                                <>
+                                  {' · '}
+                                  <span class="insignia">Desactivada: ahora no se aplica</span>
+                                </>
+                              )}
+                            </>
+                          )}
                         </p>
                         {fallos.length > 0 && (
                           <p class="regla-aviso">
@@ -294,7 +308,16 @@ export function Reglas({ almacen }: { almacen: AlmacenApp }) {
           })}
         </div>
 
-        <div>
+        <Hoja
+          abierta={guardada?.id ?? null}
+          alVolver={() =>
+            conConfirmacion('Tienes cambios sin guardar en la regla abierta. ¿Descartarlos y volver a la lista?', () => {
+              setSeleccion(null);
+              descartarBorrador();
+              setConfirmando(null);
+            })
+          }
+        >
           {!guardada || !borrador || !meta ? (
             <p class="vacio">Elige una regla de la lista para ver y editar su ficha.</p>
           ) : (
@@ -416,7 +439,7 @@ export function Reglas({ almacen }: { almacen: AlmacenApp }) {
               )}
             </div>
           )}
-        </div>
+        </Hoja>
       </div>
     </section>
   );

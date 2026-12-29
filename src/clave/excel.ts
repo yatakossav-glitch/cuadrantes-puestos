@@ -2,6 +2,8 @@
  * Lectura y traducción de archivos .xlsx en el propio dispositivo, sin dependencias: un .xlsx es un ZIP con XML dentro
  * y el navegador ya sabe descomprimir (DecompressionStream). Nada de esto toca la red.
  */
+import { clasesDeEstilos, textoDeNumero } from './numeros';
+
 const DESCOMPRIMIDO_MAX = 60 * 1024 * 1024;
 
 export class ErrorExcel extends Error {}
@@ -143,6 +145,8 @@ export async function leerHojas(datos: Uint8Array<ArrayBuffer>): Promise<string[
   const comunes = [...xml('xl/sharedStrings.xml').matchAll(/<(?:\w+:)?si(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?si>/g)].map((m) => textoDe(m[1] ?? ''));
   const hojas = [...zip.keys()].filter((n) => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   if (hojas.length === 0) throw new ErrorExcel(NO_ES_XLSX);
+  const clases = clasesDeEstilos(xml('xl/styles.xml'));
+  const desde1904 = /date1904="(?:1|true)"/.test(xml('xl/workbook.xml'));
   return hojas.map((n) =>
     [...xml(n).matchAll(/<(?:\w+:)?row(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?row>/g)].map((fila) => {
       const celdas: string[] = [];
@@ -154,7 +158,10 @@ export async function leerHojas(datos: Uint8Array<ArrayBuffer>): Promise<string[
         const i = ref ? columna(ref) : celdas.length;
         if (i > 16383) continue;
         while (celdas.length < i) celdas.push('');
-        celdas[i] = /\st="s"/.test(attrs) ? (comunes[Number(valor)] ?? '') : valor !== undefined ? desescapar(valor) : textoDe(dentro);
+        if (/\st="s"/.test(attrs)) celdas[i] = comunes[Number(valor)] ?? '';
+        else if (valor === undefined) celdas[i] = textoDe(dentro);
+        else if (/\st="(?!n")/.test(attrs)) celdas[i] = desescapar(valor);
+        else celdas[i] = textoDeNumero(desescapar(valor), clases[Number(/\ss="(\d+)"/.exec(attrs)?.[1] ?? 0)], desde1904);
       }
       return celdas;
     }),

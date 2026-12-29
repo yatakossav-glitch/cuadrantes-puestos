@@ -318,7 +318,6 @@ describe('Cuadrante', () => {
     const importar = vi.fn();
     await act(() => render(<Cuadrante almacen={almacen} resultado={null} alImportarHorario={importar} />, raiz));
     const aviso = raiz.querySelector('.cq-aviso-horario')!;
-    expect(aviso.getAttribute('role')).toBe('status');
     expect(aviso.textContent).toContain('Esta semana no tiene horario de la plantilla');
     await pulsar(boton('Importar horario'));
     expect(importar).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
@@ -344,5 +343,45 @@ describe('Cuadrante', () => {
     await pulsar(pestana('Por persona'));
     await elegir(raiz.querySelector<HTMLSelectElement>('.cq-persona select')!, 'per-01');
     expect(raiz.textContent).toContain('Turno: 10:00–15:45');
+  });
+
+  it('mueve tocando: «Mover o intercambiar» y luego el destino; se deshace de una vez', async () => {
+    const { almacen } = await montar();
+    await asignarEnCaja();
+    await pulsar(celda(claveCaja('2026-11-26', 'franja-caja-1')));
+    await pulsar(boton('Mover o intercambiar'));
+    expect(raiz.querySelector('.cq-moviendo')?.textContent).toContain('EMP-07');
+    await pulsar(celda(claveCaja('2026-11-27', 'franja-caja-3')));
+    expect(celda(claveCaja('2026-11-26', 'franja-caja-1')).textContent).not.toContain('EMP-07');
+    expect(celda(claveCaja('2026-11-27', 'franja-caja-4')).textContent).toContain('EMP-07');
+    await act(() => almacen.deshacer());
+    expect(celda(claveCaja('2026-11-26', 'franja-caja-2')).textContent).toContain('EMP-07');
+  });
+
+  it('mueve arrastrando; lo que tiene candado no se arrastra', async () => {
+    await montar();
+    await asignarEnCaja();
+    const origen = celda(claveCaja('2026-11-26', 'franja-caja-1'));
+    expect(origen.draggable).toBe(true);
+    await act(() => void origen.dispatchEvent(new Event('dragstart', { bubbles: true })));
+    await act(() => void celda(claveCaja('2026-11-25', 'franja-caja-5')).dispatchEvent(new Event('drop', { bubbles: true, cancelable: true })));
+    const destino = celda(claveCaja('2026-11-25', 'franja-caja-5'));
+    expect(destino.textContent).toContain('EMP-07');
+    await pulsar(destino);
+    await pulsar(boton('Bloquear'));
+    expect(celda(claveCaja('2026-11-25', 'franja-caja-5')).draggable).toBe(false);
+  });
+
+  it('en pantalla estrecha enseña un solo día y se cambia con los botones', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      await montar();
+      expect(raiz.querySelectorAll('.cq-dia')).toHaveLength(1);
+      expect(raiz.querySelector('#cq-dia-2026-11-24')).not.toBeNull();
+      await pulsar(raiz.querySelectorAll<HTMLButtonElement>('.cq-dias button')[4]!);
+      expect(raiz.querySelector('#cq-dia-2026-11-27')).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

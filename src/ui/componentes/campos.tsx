@@ -293,6 +293,12 @@ export function SelectorDias({
   );
 }
 
+export type Prioridad = 'alta' | 'media' | 'baja';
+export const NOMBRE_PRIORIDAD: Record<Prioridad, string> = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+const PESO_PRIORIDAD: Record<Prioridad, number> = { alta: 10, media: 5, baja: 1 };
+/** El peso (1–100) de una regla preferible, dicho en palabras. */
+export const prioridadDe = (peso: number): Prioridad => (peso >= 8 ? 'alta' : peso >= 3 ? 'media' : 'baja');
+
 export function SelectorDureza({
   id, valor, onCambio, restringir, leyenda = 'Dureza',
 }: {
@@ -316,7 +322,7 @@ export function SelectorDureza({
           disabled={restringir === 'soloBlanda'}
           onChange={() => onCambio({ ...valor, dura: true })}
         />
-        <label for={`${id}-dura`}>Obligatoria (dura)</label>
+        <label for={`${id}-dura`}>Obligatoria</label>
       </div>
       <div class="casilla">
         <input
@@ -327,18 +333,38 @@ export function SelectorDureza({
           disabled={restringir === 'soloDura'}
           onChange={() => onCambio({ ...valor, dura: false, peso: valor.peso >= 1 ? valor.peso : 10 })}
         />
-        <label for={`${id}-blanda`}>Preferible (blanda)</label>
+        <label for={`${id}-blanda`}>Preferible</label>
       </div>
       {!dura && (
-        <CampoNumero
-          id={`${id}-peso`}
-          etiqueta="Peso (1–100)"
-          ayuda="Cuanto mayor, más importa cumplirla."
-          valor={valor.peso}
-          min={1}
-          max={100}
-          onCambio={(peso) => onCambio({ ...valor, peso })}
-        />
+        <>
+          <div class="campo">
+            <label for={`${id}-prioridad`}>Prioridad</label>
+            <select
+              id={`${id}-prioridad`}
+              value={prioridadDe(valor.peso)}
+              onChange={(e) => onCambio({ ...valor, peso: PESO_PRIORIDAD[e.currentTarget.value as Prioridad] })}
+            >
+              {(['alta', 'media', 'baja'] as const).map((p) => (
+                <option key={p} value={p}>
+                  {NOMBRE_PRIORIDAD[p]}
+                </option>
+              ))}
+            </select>
+            <small class="ayuda">Si no se pueden cumplir todas, se sacrifican antes las de prioridad baja.</small>
+          </div>
+          <details>
+            <summary>Ajuste fino</summary>
+            <CampoNumero
+              id={`${id}-peso`}
+              etiqueta="Importancia (1–100)"
+              ayuda="Baja: menos de 3. Media: de 3 a 7. Alta: 8 o más."
+              valor={valor.peso}
+              min={1}
+              max={100}
+              onCambio={(peso) => onCambio({ ...valor, peso })}
+            />
+          </details>
+        </>
       )}
     </fieldset>
   );
