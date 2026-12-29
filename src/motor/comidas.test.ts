@@ -61,10 +61,10 @@ describe('colocarComidas', () => {
 
   it('deja pendiente (con motivo) lo que no cabe porque las franjas están llenas', () => {
     const { datos, comprobador } = nuevo();
-    // 11 plazas de comida en total (4 + 4 + 3): la persona 12 queda pendiente.
-    const personas = ['per-01', 'per-02', 'per-03', 'per-04', 'per-05', 'per-06', 'per-07', 'per-09', 'per-10', 'per-11', 'per-12', 'per-13'];
+    // 16 plazas de comida en total (5 + 6 + 5): la persona 17 queda pendiente.
+    const personas = ['per-01', 'per-02', 'per-03', 'per-04', 'per-05', 'per-06', 'per-07', 'per-09', 'per-10', 'per-11', 'per-12', 'per-13', 'per-14', 'per-15', 'per-17', 'per-18', 'per-19'];
     const r = colocarComidas(datos, comprobador, LUNES, personas.flatMap((p, i) => jornadaLarga(p, `q${i}`)));
-    expect(r.pausas).toHaveLength(11);
+    expect(r.pausas).toHaveLength(16);
     expect(r.pendientes).toHaveLength(1);
     expect(r.pendientes[0]?.motivo).toMatch(/^EMP-\d\d trabaja 10:00–22:00 el domingo 29\/11 y necesita comer 1h/);
     expect(r.pendientes[0]?.motivo).toContain('completas');
@@ -99,7 +99,7 @@ describe('repararComidas', () => {
   it('mueve una unidad de la persona a otra para liberar su ventana de comida', () => {
     const { datos, comprobador } = nuevo();
     const fijas: Asignacion[] = [...jornadaLarga('per-16', 'f'), lego('f-3', DOMINGO, 7, 'per-16')];
-    // Unidad libre: LEGO 14:48–15:45, asignada a EMP-16 (que así no tiene ventana libre antes de las 15:00).
+    // Unidad libre: LEGO 14:47–15:45, asignada a EMP-16 (que así no tiene ventana libre antes de las 15:00).
     const indice = crearIndice(datos, LUNES, fijas);
     const libres = new Set(indice.huecos().map(claveDeHueco));
     libres.delete(`${DOMINGO}|${LEGO}|franja-lego-6|0`);
@@ -153,10 +153,12 @@ describe('colocarComidas · detalles', () => {
     const { datos, comprobador } = nuevo();
     const pausa = (id: string, personaId: string): AsignacionPausa => ({ id, tipo: 'pausa', fecha: DOMINGO, inicio: 960, fin: 1020, personaId, bloqueada: true, origen: 'manual' });
     const asignaciones: Asignacion[] = [
-      ...['per-01', 'per-02', 'per-03'].flatMap((p, i) => jornadaLarga(p, `v${i}`)),
+      ...['per-01', 'per-02', 'per-03', 'per-04', 'per-05'].flatMap((p, i) => jornadaLarga(p, `v${i}`)),
       pausa('x1', 'per-01'),
       pausa('x2', 'per-02'),
       pausa('x3', 'per-03'),
+      pausa('x4', 'per-04'),
+      pausa('x5', 'per-05'),
       ...jornadaLarga('per-16', 'w'),
       lego('w-3', DOMINGO, 6, 'per-16'),
     ];
@@ -164,6 +166,17 @@ describe('colocarComidas · detalles', () => {
     expect(r.pendientes).toHaveLength(1);
     expect(r.pendientes[0]?.motivo).toContain('16:00–17:00');
     expect(r.pendientes[0]?.motivo).not.toContain('14:00–15:00');
+  });
+
+  it('con horario de la plantilla, un turno de 10 h tiene comida aunque solo tenga un hueco, y cae dentro del turno', () => {
+    const { datos, comprobador } = nuevo();
+    const turno = (personaId: string, inicio: number, fin: number) => ({ personaId, fecha: DOMINGO, tramos: [{ inicio, fin }] });
+    // EMP-16: 11:00–21:00 (10 h). EMP-17: 15:20–22:10 (menos de 8 h). EMP-18: 15:00–24:00, solo puede comer desde las 15:00.
+    const conHorario = { ...datos, horarios: { [LUNES]: { lunes: LUNES, actualizado: null, turnos: [turno('per-16', 660, 1260), turno('per-17', 920, 1330), turno('per-18', 900, 1440)] } } };
+    const r = colocarComidas(conHorario, comprobador, LUNES, [lego('h1', DOMINGO, 9, 'per-16'), lego('h2', DOMINGO, 8, 'per-17'), lego('h3', DOMINGO, 10, 'per-18')]);
+    expect(r.pausas.map((p) => p.personaId).sort()).toEqual(['per-16', 'per-18']);
+    expect(r.pausas.find((p) => p.personaId === 'per-18')?.inicio).toBeGreaterThanOrEqual(900);
+    expect(r.pendientes).toEqual([]);
   });
 
   it('el id de la pausa es único aunque el determinista ya exista', () => {

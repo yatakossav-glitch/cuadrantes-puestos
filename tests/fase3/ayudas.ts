@@ -164,8 +164,8 @@ export interface SolapesIntroducidos {
 
 /**
  * Introduce exactamente 4 solapes independientes (días y personas distintos):
- *  1. lunes: LEGO 10:00–10:58 con Caja 1 10:00–11:30.
- *  2. martes: Pedidos (mañana) con LEGO 11:55–12:53.
+ *  1. lunes: LEGO 10:00–10:57 con Caja 1 10:00–11:30.
+ *  2. martes: Pedidos (mañana) con LEGO 11:55–12:52.
  *  3. jueves: Caja 1 y Caja 2 a la vez en 13:00–14:30.
  *  4. domingo: Pedidos (tarde) con LEGO 17:00–18:15.
  */

@@ -194,7 +194,7 @@ describe('ausencias', () => {
 
 describe('minutosDia, minutosSemana, jornada, diasTrabajados', () => {
   const datos = crearEstadoEjemplo();
-  // EMP-20 (per-20): LEGO 10:00–10:58 (58) y 12:53–13:50 (57) el lunes; Caja 1 10:00–11:30 (90) el miércoles.
+  // EMP-20 (per-20): LEGO 10:00–10:57 (57) y 12:52–13:50 (58) el lunes; Caja 1 10:00–11:30 (90) el miércoles.
   const asigs = [
     asig(LUN, lego, 'franja-lego-1', 'per-20'),
     asig(LUN, lego, 'franja-lego-4', 'per-20'),
@@ -290,7 +290,7 @@ describe('consultas de asignaciones', () => {
     const nueva = asig(MAR, lego, 'franja-lego-2', 'per-08');
     const i2 = conAsignacion(ind, datos, nueva);
     expect(i2.asignaciones()).toHaveLength(5);
-    expect(i2.minutosDia('per-08', fecha(MAR))).toBe(57);
+    expect(i2.minutosDia('per-08', fecha(MAR))).toBe(58);
     expect(i2.enHueco(i2.claveDe(nueva))?.personaId).toBe('per-08');
     expect(ind.asignaciones()).toHaveLength(4);
     expect(ind.minutosDia('per-08', fecha(MAR))).toBe(0);

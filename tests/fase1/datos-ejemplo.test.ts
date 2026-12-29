@@ -360,7 +360,7 @@ describe('datos de ejemplo · reglas (todas «pendiente»)', () => {
     expect(porTipo('maxFranjasSiSoloArea')[0].params).toMatchObject({ areaId: IDS_EJEMPLO.areas.lego, maxFranjas: 1 });
   });
 
-  it('comidas del domingo: umbral 8 h, 60 min, 14–15 (4), 15–16 (4), 16–17 (3)', () => {
+  it('comidas del domingo: umbral 8 h, 60 min, 14–15 (5), 15–16 (6), 16–17 (5)', () => {
     const p = porTipo('comidasEscalonadas')[0].params as {
       dias: number[]; umbralJornadaMin: number; duracionMin: number; franjas: { inicio: number; fin: number; maxPersonas: number }[];
     };
@@ -368,9 +368,9 @@ describe('datos de ejemplo · reglas (todas «pendiente»)', () => {
     expect(p.umbralJornadaMin).toBe(480);
     expect(p.duracionMin).toBe(60);
     expect(p.franjas).toEqual([
-      { inicio: 840, fin: 900, maxPersonas: 4 },
-      { inicio: 900, fin: 960, maxPersonas: 4 },
-      { inicio: 960, fin: 1020, maxPersonas: 3 },
+      { inicio: 840, fin: 900, maxPersonas: 5 },
+      { inicio: 900, fin: 960, maxPersonas: 6 },
+      { inicio: 960, fin: 1020, maxPersonas: 5 },
     ]);
   });
 });

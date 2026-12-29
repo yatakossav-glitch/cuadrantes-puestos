@@ -4,6 +4,7 @@ import { formatearIntervalo, seSolapan } from '../../modelo/horas';
 import type { Asignacion, AsignacionPausa, Id, ReglaGeneral } from '../../modelo/tipos';
 import { aHora, formatearDuracion } from '../../modelo/horas';
 import type { MetadatosReglaGeneral } from '../metadatos';
+import { jornadaDeTurno } from '../../edicion/horarios';
 import { describirDias, enumerar, erroresDias } from '../texto';
 
 const DIA_MIN = 24 * 60;
@@ -19,9 +20,9 @@ export const metadatos: MetadatosReglaGeneral<'comidasEscalonadas'> = {
     umbralJornadaMin: 480,
     duracionMin: 60,
     franjas: [
-      { inicio: 14 * 60, fin: 15 * 60, maxPersonas: 4 },
-      { inicio: 15 * 60, fin: 16 * 60, maxPersonas: 4 },
-      { inicio: 16 * 60, fin: 17 * 60, maxPersonas: 3 },
+      { inicio: 14 * 60, fin: 15 * 60, maxPersonas: 5 },
+      { inicio: 15 * 60, fin: 16 * 60, maxPersonas: 6 },
+      { inicio: 16 * 60, fin: 17 * 60, maxPersonas: 5 },
     ],
   }),
   describir(params) {
@@ -62,11 +63,16 @@ export const metadatos: MetadatosReglaGeneral<'comidasEscalonadas'> = {
   },
   campos: [
     { clave: 'dias', etiqueta: 'Días', tipo: 'dias', ayuda: 'Días en que se aplica la comida.' },
-    { clave: 'umbralJornadaMin', etiqueta: 'Jornada a partir de', tipo: 'duracion', ayuda: 'Quien trabaje más que esto ese día tiene comida.', min: 1, max: DIA_MIN },
+    { clave: 'umbralJornadaMin', etiqueta: 'Jornada a partir de', tipo: 'duracion', ayuda: 'Quien trabaje más que esto seguido ese día tiene comida. Con el horario de la plantilla cuenta el turno entero.', min: 1, max: DIA_MIN },
     { clave: 'duracionMin', etiqueta: 'Duración de la comida', tipo: 'duracion', ayuda: 'Tiempo de la pausa.', min: 1, max: DIA_MIN },
     { clave: 'franjas', etiqueta: 'Franjas de comida', tipo: 'franjasComida', ayuda: 'Horas en que se puede comer y cuántas personas a la vez.' },
   ],
 };
+
+/** Trabaja ese día si tiene puesto o, con horario de la plantilla, si tiene turno. */
+function trabaja(ctx: ContextoEvaluacion, personaId: Id, fecha: string): boolean {
+  return ctx.indice.jornada(personaId, fecha) !== null || jornadaDeTurno(ctx.datos, personaId, fecha) !== null;
+}
 
 function evaluar(regla: ReglaGeneral<'comidasEscalonadas'>, ctx: ContextoEvaluacion, conJornadaLarga = true): Incumplimiento[] {
   const { indice } = ctx;
@@ -82,7 +88,8 @@ function evaluar(regla: ReglaGeneral<'comidasEscalonadas'>, ctx: ContextoEvaluac
 
     // (a) jornada larga sin pausa válida.
     for (const personaId of conJornadaLarga ? personas : []) {
-      const jornada = indice.jornada(personaId, fecha);
+      const conPuesto = indice.jornada(personaId, fecha);
+      const jornada = conPuesto && (jornadaDeTurno(ctx.datos, personaId, fecha) ?? conPuesto);
       if (!jornada || jornada.fin - jornada.inicio <= umbralJornadaMin) continue;
       if (indice.pausasDe(personaId, fecha).some(valida)) continue;
       resultado.push(
@@ -99,7 +106,7 @@ function evaluar(regla: ReglaGeneral<'comidasEscalonadas'>, ctx: ContextoEvaluac
     for (const p of pausas) {
       const codigo = etiquetaPersona(indice.persona(p.personaId));
       // (b) pausa de quien no trabaja ese día.
-      if (indice.jornada(p.personaId, fecha) === null) {
+      if (!trabaja(ctx, p.personaId, fecha)) {
         resultado.push(
           incumplimientoGeneral(regla, {
             mensaje: `${codigo} tiene una pausa de comida ${cuando(fecha, p)} pero no trabaja ese día`,
@@ -150,8 +157,11 @@ function largaSinPausa(
   const { indice } = ctx;
   const { umbralJornadaMin, duracionMin, franjas } = regla.params;
   const j = indice.jornada(personaId, fecha);
-  const inicio = Math.min(j?.inicio ?? Infinity, extra?.inicio ?? Infinity);
-  const fin = Math.max(j?.fin ?? -Infinity, extra?.fin ?? -Infinity);
+  if (!j && !extra) return false;
+  // Con horario de la plantilla manda el turno; si no, la jornada que se deduce de los puestos.
+  const turno = jornadaDeTurno(ctx.datos, personaId, fecha);
+  const inicio = turno?.inicio ?? Math.min(j?.inicio ?? Infinity, extra?.inicio ?? Infinity);
+  const fin = turno?.fin ?? Math.max(j?.fin ?? -Infinity, extra?.fin ?? -Infinity);
   if (!Number.isFinite(inicio) || fin - inicio <= umbralJornadaMin) return false;
   return !indice
     .pausasDe(personaId, fecha)
@@ -177,7 +187,7 @@ function comprobar(regla: ReglaGeneral<'comidasEscalonadas'>, ctx: ContextoEvalu
     const antes = largaSinPausa(regla, ctx, candidata.personaId, candidata.fecha);
     const despues = largaSinPausa(regla, ctx, candidata.personaId, candidata.fecha, iv);
     // Sus pausas dejan de ser «de quien no trabaja» al empezar a trabajar ese día.
-    const resueltos = indice.jornada(candidata.personaId, candidata.fecha) === null ? indice.pausasDe(candidata.personaId, candidata.fecha).length : 0;
+    const resueltos = !trabaja(ctx, candidata.personaId, candidata.fecha) ? indice.pausasDe(candidata.personaId, candidata.fecha).length : 0;
     const neto = (despues ? 1 : 0) - (antes ? 1 : 0) - resueltos;
     return {
       permitido: true,
@@ -188,7 +198,7 @@ function comprobar(regla: ReglaGeneral<'comidasEscalonadas'>, ctx: ContextoEvalu
   const motivos: string[] = [];
   let nuevos = 0;
   // (b) pausa de quien no trabaja ese día.
-  if (indice.jornada(candidata.personaId, candidata.fecha) === null) {
+  if (!trabaja(ctx, candidata.personaId, candidata.fecha)) {
     nuevos += 1;
     motivos.push(`${codigo} tiene una pausa de comida ${cuando(candidata.fecha, candidata)} pero no trabaja ese día`);
   }

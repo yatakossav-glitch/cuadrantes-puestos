@@ -80,7 +80,7 @@ function crearPuestos(): Puesto[] {
   ];
 
   const franjasLego = franjasDesdeHoras('franja-lego', [
-    '10:00', '10:58', '11:55', '12:53', '13:50', '14:48', '15:45', '17:00', '18:15', '19:30', '20:45', '22:00',
+    '10:00', '10:57', '11:55', '12:52', '13:50', '14:47', '15:45', '17:00', '18:15', '19:30', '20:45', '22:00',
   ]);
 
   return [
@@ -206,9 +206,9 @@ function crearReglas(): ReglaGeneral[] {
         umbralJornadaMin: 480,
         duracionMin: 60,
         franjas: [
-          { inicio: aMinutos('14:00'), fin: aMinutos('15:00'), maxPersonas: 4 },
-          { inicio: aMinutos('15:00'), fin: aMinutos('16:00'), maxPersonas: 4 },
-          { inicio: aMinutos('16:00'), fin: aMinutos('17:00'), maxPersonas: 3 },
+          { inicio: aMinutos('14:00'), fin: aMinutos('15:00'), maxPersonas: 5 },
+          { inicio: aMinutos('15:00'), fin: aMinutos('16:00'), maxPersonas: 6 },
+          { inicio: aMinutos('16:00'), fin: aMinutos('17:00'), maxPersonas: 5 },
         ],
       },
       nombre: 'Comidas escalonadas del domingo',

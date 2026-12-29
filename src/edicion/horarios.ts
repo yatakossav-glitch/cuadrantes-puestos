@@ -88,6 +88,18 @@ export function enTurno(datos: DatosPlanificacion, personaId: Id, fecha: FechaIS
   return false;
 }
 
+/**
+ * Tramo continuo más largo del turno de la persona ese día: es la jornada que decide si necesita comida
+ * (el resto del turno lo pasa en sala, aunque no tenga puesto). null = sin horario esa semana o libra.
+ */
+export function jornadaDeTurno(datos: DatosPlanificacion, personaId: Id, fecha: FechaISO): Intervalo | null {
+  let mayor: Intervalo | null = null;
+  for (const t of turnoDe(datos, personaId, fecha) ?? SIN_TRAMOS) {
+    if (mayor === null || t.fin - t.inicio > mayor.fin - mayor.inicio) mayor = t;
+  }
+  return mayor;
+}
+
 // ───────────────────────── Texto ─────────────────────────
 
 /** 'Libra' · '10:00–15:45' · '10:00–14:00 y 17:00–21:00' · 'Sin horario'. */

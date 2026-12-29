@@ -229,7 +229,7 @@ describe('Cuadrante', () => {
     await montar(estadoConAsignaciones());
     await pulsar(pestana('Por persona'));
     await elegir(raiz.querySelector<HTMLSelectElement>('.cq-persona select')!, 'per-01');
-    expect(raiz.textContent).toContain('EMP-01: 2h28 de cobertura en 2 días');
+    expect(raiz.textContent).toContain('EMP-01: 2h27 de cobertura en 2 días');
     expect(raiz.querySelector('[aria-label="Ver Caja 1, lunes 23/11, 10:00–11:30 en el cuadrante"]')).not.toBeNull();
     expect(raiz.textContent).toContain('Comida 14:00–15:00');
     await pulsar(raiz.querySelector<HTMLButtonElement>('[aria-label^="Ver Caja 1, lunes 23/11"]')!);

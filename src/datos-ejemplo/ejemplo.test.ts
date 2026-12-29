@@ -96,7 +96,7 @@ describe('datos de ejemplo', () => {
 
   it('LEGO cubre de 10:00 a 22:00 sin huecos, con las 11 franjas exactas', () => {
     const { franjas, bloques } = horario(IDS_EJEMPLO.puestos.lego);
-    const esperado = ['10:00', '10:58', '11:55', '12:53', '13:50', '14:48', '15:45', '17:00', '18:15', '19:30', '20:45', '22:00'].map(aMinutos);
+    const esperado = ['10:00', '10:57', '11:55', '12:52', '13:50', '14:47', '15:45', '17:00', '18:15', '19:30', '20:45', '22:00'].map(aMinutos);
     expect(franjas).toHaveLength(11);
     expect([franjas[0]!.inicio, ...franjas.map((f) => f.fin)]).toEqual(esperado);
     franjas.slice(1).forEach((f, i) => expect(f.inicio).toBe(franjas[i]!.fin));

@@ -38,7 +38,7 @@ describe('regla comidasEscalonadas', () => {
 
   it('describe los parámetros del ejemplo', () => {
     expect(metadatos.describir(params, datos)).toBe(
-      'Domingo: comida de 1h para jornadas de más de 8h, entre 14:00–15:00 (máx. 4), 15:00–16:00 (máx. 4) y 16:00–17:00 (máx. 3)',
+      'Domingo: comida de 1h para jornadas de más de 8h, entre 14:00–15:00 (máx. 5), 15:00–16:00 (máx. 6) y 16:00–17:00 (máx. 5)',
     );
   });
   it('acepta ejemplo y valores por defecto, que coinciden con el ejemplo', () => {
@@ -103,14 +103,31 @@ describe('comidasEscalonadas · evaluar y comprobar', () => {
     expect(r.map((x) => x.mensaje).some((m) => m.startsWith('La pausa de EMP-25 el domingo 29/11 14:00–14:30 no cumple'))).toBe(true);
   });
   it('(d) avisa si la franja de comida supera su máximo de personas', () => {
-    const personas = ['per-25', 'per-26', 'per-27', 'per-28', 'per-29'];
+    const personas = ['per-24', 'per-25', 'per-26', 'per-27', 'per-28', 'per-29'];
     const trabajo = personas.map((p, i) => puesto(DOMINGO, lego, `franja-lego-${i + 1}`, p));
     const pausas = personas.map((p) => pausa(DOMINGO, p, '14:00', '15:00'));
-    const cinco = definicion.evaluar(regla, contexto([...trabajo, ...pausas]));
-    expect(cinco.map((x) => x.mensaje)).toEqual(['Hay 5 personas comiendo el domingo 29/11 14:00–15:00 y el máximo es 4']);
-    expect(cinco[0]?.asignacionIds).toHaveLength(5);
-    const cuatro = definicion.evaluar(regla, contexto([...trabajo.slice(0, 4), ...pausas.slice(0, 4)]));
-    expect(cuatro).toEqual([]);
+    const seis = definicion.evaluar(regla, contexto([...trabajo, ...pausas]));
+    expect(seis.map((x) => x.mensaje)).toEqual(['Hay 6 personas comiendo el domingo 29/11 14:00–15:00 y el máximo es 5']);
+    expect(seis[0]?.asignacionIds).toHaveLength(6);
+    const cinco = definicion.evaluar(regla, contexto([...trabajo.slice(0, 5), ...pausas.slice(0, 5)]));
+    expect(cinco).toEqual([]);
+  });
+  it('con horario de la plantilla decide el turno, no los huecos; y comprobar coincide', () => {
+    const horario = (inicio: string, fin: string): DatosPlanificacion => ({
+      ...datosEjemplo,
+      horarios: { [LUNES]: { lunes: LUNES, actualizado: null, turnos: [{ personaId: 'per-26', fecha: DOMINGO, tramos: [{ inicio: aMinutos(inicio), fin: aMinutos(fin) }] }] } },
+    });
+    const hueco = puesto(DOMINGO, lego, 'franja-lego-9', 'per-26');
+    const comida = pausa(DOMINGO, 'per-26', '15:00', '16:00');
+    expect(definicion.evaluar(regla, contexto([hueco], horario('11:00', '21:00'))).map((x) => x.mensaje)[0]).toContain('trabaja 11:00–21:00');
+    expect(definicion.evaluar(regla, contexto([hueco, comida], horario('11:00', '21:00')))).toEqual([]);
+    expect(definicion.evaluar(regla, contexto([hueco], horario('15:20', '22:10')))).toEqual([]);
+    // Está de turno aunque aún no tenga puesto: su comida no es «sin turno».
+    expect(definicion.evaluar(regla, contexto([comida], horario('11:00', '21:00')))).toEqual([]);
+    expect(definicion.comprobar(regla, contexto([], horario('11:00', '21:00')), comida)).toMatchObject({ permitido: true, motivos: [] });
+    const blanda = { ...regla, dura: false, peso: 5 };
+    expect(definicion.comprobar(blanda, contexto([], horario('11:00', '21:00')), hueco).coste).toBe(5);
+    expect(definicion.comprobar(blanda, contexto([], horario('15:20', '22:10')), hueco).coste).toBe(0);
   });
   it('solo se aplica en sus días', () => {
     const ctx = contexto([...jornadaLarga(JUEVES), pausa(JUEVES, 'per-26', '12:00', '12:10')]);

@@ -5,8 +5,9 @@
 import { conAsignacion, crearIndice } from '../validacion/indice';
 import { validarSemana, type Catalogos } from '../validacion/validador';
 import { personasActivas } from './construccion';
-import { aHora, formatearDuracion, formatearIntervalo, seSolapan } from '../modelo/horas';
+import { aHora, contiene, formatearDuracion, formatearIntervalo, seSolapan } from '../modelo/horas';
 import { fechasSemana } from '../modelo/fechas';
+import { jornadaDeTurno, turnoDe } from '../edicion/horarios';
 import { cuando, etiquetaPersona } from '../reglas/util';
 import type { IndiceSemana } from '../reglas/contrato';
 import type {
@@ -67,12 +68,14 @@ function ocupadoPor(indice: IndiceSemana, personaId: Id, fecha: FechaISO): Inter
 }
 
 /** Ventanas posibles de comida (sin mirar la ocupación de las franjas) para una persona. */
-function ventanas(regla: ReglaComidas, ocupado: Intervalo[]): { franja: FranjaComida; pausa: Intervalo }[] {
+function ventanas(regla: ReglaComidas, ocupado: Intervalo[], turno: Intervalo[] | null): { franja: FranjaComida; pausa: Intervalo }[] {
   const { duracionMin, franjas } = regla.params;
   const resultado: { franja: FranjaComida; pausa: Intervalo }[] = [];
   for (const franja of franjas) {
     for (let inicio = franja.inicio; inicio + duracionMin <= franja.fin; inicio += PASO_MINUTOS) {
       const pausa = { inicio, fin: inicio + duracionMin };
+      // Con horario de la plantilla, la comida cae dentro del turno.
+      if (turno && turno.length > 0 && !turno.some((t) => contiene(t, pausa))) continue;
       if (!ocupado.some((o) => seSolapan(o, pausa))) resultado.push({ franja, pausa });
     }
   }
@@ -80,6 +83,7 @@ function ventanas(regla: ReglaComidas, ocupado: Intervalo[]): { franja: FranjaCo
 }
 
 function motivoPendiente(
+  datos: DatosPlanificacion,
   indice: IndiceSemana,
   regla: ReglaComidas,
   personaId: Id,
@@ -87,12 +91,12 @@ function motivoPendiente(
   posibles: readonly { franja: FranjaComida }[],
 ): string {
   const codigo = etiquetaPersona(indice.persona(personaId));
-  const jornada = indice.jornada(personaId, fecha);
+  const jornada = jornadaDeTurno(datos, personaId, fecha) ?? indice.jornada(personaId, fecha);
   const trabaja = jornada ? `trabaja ${formatearIntervalo(jornada)}` : 'trabaja';
   const dur = formatearDuracion(regla.params.duracionMin);
   const base = `${codigo} ${trabaja} ${cuando(fecha)} y necesita comer ${dur}`;
   if (posibles.length === 0) {
-    return `${base}: todas las franjas de comida (${regla.params.franjas.map((f) => formatearIntervalo(f)).join(', ')}) se solapan con sus puestos`;
+    return `${base}: todas las franjas de comida (${regla.params.franjas.map((f) => formatearIntervalo(f)).join(', ')}) se solapan con sus puestos o quedan fuera de su turno`;
   }
   // Solo las franjas donde tendría libre; si siguen llenas es por el máximo de personas.
   const libres = [...new Set(posibles.map((v) => formatearIntervalo(v.franja)))];
@@ -126,13 +130,13 @@ export function colocarComidas(
       for (const a of indice.asignaciones()) if (a.fecha === fecha && a.tipo === 'puesto') personas.add(a.personaId);
       const necesitan: { id: Id; codigo: string; viables: number }[] = [];
       for (const id of personas) {
-        const jornada = indice.jornada(id, fecha);
+        const jornada = jornadaDeTurno(datos, id, fecha) ?? indice.jornada(id, fecha);
         if (!jornada || jornada.fin - jornada.inicio <= umbralJornadaMin) continue;
         if (indice.pausasDe(id, fecha).some((p) => pausaValida(p, regla))) continue;
         necesitan.push({
           id,
           codigo: etiquetaPersona(indice.persona(id)),
-          viables: ventanas(regla, ocupadoPor(indice, id, fecha)).length,
+          viables: ventanas(regla, ocupadoPor(indice, id, fecha), turnoDe(datos, id, fecha)).length,
         });
       }
       necesitan.sort((a, b) => a.viables - b.viables || (a.codigo < b.codigo ? -1 : a.codigo > b.codigo ? 1 : 0));
@@ -140,7 +144,7 @@ export function colocarComidas(
       for (const p of necesitan) {
         const ocupacion = (f: FranjaComida): number =>
           indice.asignaciones().filter((a) => a.fecha === fecha && a.tipo === 'pausa' && seSolapan(a, f)).length;
-        const todas = ventanas(regla, ocupadoPor(indice, p.id, fecha));
+        const todas = ventanas(regla, ocupadoPor(indice, p.id, fecha), turnoDe(datos, p.id, fecha));
         const opciones: Opcion[] = todas
           .map((v) => ({ franja: v.franja, pausa: v.pausa, ocupacion: ocupacion(v.franja) }))
           .filter((o) => o.ocupacion < o.franja.maxPersonas)
@@ -168,7 +172,7 @@ export function colocarComidas(
         const clave = `${p.id}|${fecha}`;
         if (!colocada && !marcadas.has(clave)) {
           marcadas.add(clave);
-          pendientes.push({ personaId: p.id, fecha, motivo: motivoPendiente(indice, regla, p.id, fecha, todas) });
+          pendientes.push({ personaId: p.id, fecha, motivo: motivoPendiente(datos, indice, regla, p.id, fecha, todas) });
         }
       }
     }

@@ -196,7 +196,7 @@ Contenido (todo ficticio, reproduce §10; ids legibles y estables):
 - Puestos, todos los días (0–6), 1 plaza, `requiereHabilitacion: true`, mismo horario todos los días (`porDia` vacío):
   - **Pedidos Web**: franjas 10:00–15:45 y 15:45–22:00, sin bloques.
   - **Caja 1** y **Caja 2**: 10:00–11:30, 11:30–13:00, 13:00–14:30, 14:30–15:45, 15:45–17:20, 17:20–19:00, 19:00–20:40, 20:40–22:00. Bloques: 10:00–13:00, 13:00–15:45, 15:45–19:00, 19:00–22:00 (dos franjas cada uno).
-  - **Exposición LEGO**: 10:00–10:58, 10:58–11:55, 11:55–12:53, 12:53–13:50, 13:50–14:48, 14:48–15:45, 15:45–17:00, 17:00–18:15, 18:15–19:30, 19:30–20:45, 20:45–22:00.
+  - **Exposición LEGO**: 10:00–10:57, 10:57–11:55, 11:55–12:52, 12:52–13:50, 13:50–14:47, 14:47–15:45, 15:45–17:00, 17:00–18:15, 18:15–19:30, 19:30–20:45, 20:45–22:00.
 - 29 personas `EMP-01` … `EMP-29`, alias `null`, activas, sin alta ni baja, contrato y objetivo `null`. Habilitaciones por id de área. Perfiles: Pedidos+Caja+LEGO ×6, Caja+LEGO ×10, Pedidos+Caja ×3, Pedidos+LEGO ×2, solo Pedidos ×3, solo LEGO ×5. Equipos repartidos M/T a partes casi iguales dentro de cada perfil, con 2 personas `A`. Tres restricciones de muestra: una `diasNoDisponibles` blanda, una `soloFinesDeSemana` dura y una `noDespuesDe` 20:00 dura.
 - Reglas, todas en estado **`pendiente`** y activas salvo indicación:
   sinSolapes (dura) · coberturaCompleta (dura) · personaDisponible (dura) · habilitacionRequerida (dura) ·
@@ -204,7 +204,7 @@ Contenido (todo ficticio, reproduce §10; ids legibles y estables):
   mismaPersonaBloque ámbito Caja (dura) · rotarEntreBloques ámbito Caja (blanda, peso 5) ·
   exclusividadDiaria [Pedidos] con excepción domingo (dura) · respetarEquipo máx. 1 día al contrario, solo domingo (dura) ·
   maxDiasSemana 6 (dura) · maxFranjasSiSoloArea LEGO 1 (blanda, peso 10) ·
-  comidasEscalonadas domingo, umbral 480, 60 min, 14–15 (4), 15–16 (4), 16–17 (3) (dura) ·
+  comidasEscalonadas domingo, umbral 480, 60 min, 14–15 (5), 15–16 (6), 16–17 (5) (dura) ·
   descansoEntreJornadas 720 (dura, **inactiva**: no observada) · repartoEquitativo (blanda, peso 1).
 - Rotación: ciclo de 2 semanas (A, B), `lunesReferencia` '2026-11-23'. Sin semanas tipo, incidencias ni cuadrantes.
 
@@ -719,3 +719,13 @@ Implementación (H3): `leerCalendario` y `horariosDesdeCalendario` en `src/impor
 - **Días sin nadie:** aviso «Nadie trabaja esos días (columna vacía para todos): 01/01, 06/01…»; `cerrarPuestosEnDias` / `cierresNuevos` (`edicion/horarios.ts`) crean
   `puestoCerrado` de todos los puestos activos (días seguidos en una incidencia) en el mismo `aplicar` de guardar si está marcada «Crear cierres para los días sin nadie».
 - **Personas que no figuran:** `personasSinHorario` y `desactivarPersonasSinHorario` (`edicion/horarios.ts`) alimentan el botón «Desactivar las N personas que no figuran en el horario» (con confirmación, un solo paso de deshacer).
+
+## 15. Contraste con un cuadrante real (30 nov – 6 dic)
+
+La usuaria aportó un cuadrante real ya hecho, con códigos. **Ni el archivo ni sus códigos se guardan en el repositorio.** Lo aprendido:
+- **Comidas:** la jornada que cuenta es la del **turno** (tramo continuo), no la que se deduce de los puestos: hay turnos de 10 h con un solo
+  hueco de 1h15. Con horario de la plantilla, `comidasEscalonadas` usa `jornadaDeTurno` (edicion/horarios.ts) y el motor coloca la comida
+  dentro del turno. Solo se exige a quien tiene puesto ese día. Sin horario, sigue valiendo la jornada deducida de los puestos (D9).
+- **Máximo por franja de comida** observado: 5, 6 y 5 (antes 4, 4 y 3).
+- **LEGO:** los tramos de mañana empiezan a las 10:00, 10:57, 11:55, 12:52, 13:50 y 14:47.
+- El equipo de mañana o tarde cambia dentro de la misma semana: lo decide el turno de cada día (§13).
