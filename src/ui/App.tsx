@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import type { AlmacenApp } from './estado';
 import { usarAlmacen } from './usarAlmacen';
+import { mostrarNombres, usarClave } from './claveLocal';
 import {
   IconoAviso,
   IconoCalendario,
@@ -67,6 +68,8 @@ export interface PropsApp {
 
 export function App({ almacen, avisosCarga = [], avisoArranque = null, textoIlegible }: PropsApp) {
   const estado = usarAlmacen(almacen);
+  // Al cambiar la clave o la vista se repinta todo, y con ello la traducción.
+  const nombres = usarClave();
   const [seccion, setSeccion] = useState<IdSeccion>('cuadrante');
   const [lunes, setLunes] = useState<FechaISO>(() => lunesDe(hoyISO()));
   const [foco, setFoco] = useState<{ asignacionId?: Id; hueco?: ClaveHueco; nonce: number } | null>(null);
@@ -128,6 +131,11 @@ export function App({ almacen, avisosCarga = [], avisoArranque = null, textoIleg
       <header class="cabecera">
         <h1>Cuadrantes de puestos</h1>
         <div class="acciones">
+          {nombres.clave && (
+            <button type="button" class="boton" aria-pressed={nombres.mostrar} onClick={() => mostrarNombres(!nombres.mostrar)}>
+              <IconoPersona /> {nombres.mostrar ? 'Ver códigos' : 'Ver nombres'}
+            </button>
+          )}
           <button
             type="button"
             class="boton"

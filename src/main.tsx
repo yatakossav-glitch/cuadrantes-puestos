@@ -5,6 +5,10 @@ import { crearEstadoEjemplo } from './datos-ejemplo/ejemplo';
 import { prepararArranque } from './arranque';
 import { crearAlmacenApp } from './ui/estado';
 import { App } from './ui/App';
+import { instalarTraduccion, recuperarClave } from './ui/claveLocal';
+
+instalarTraduccion();
+recuperarClave();
 
 const arranque = prepararArranque(obtenerAlmacenNavegador(), crearEstadoEjemplo);
 const almacenBase = crearAlmacenApp(arranque.inicial, { guardar: arranque.guardar });

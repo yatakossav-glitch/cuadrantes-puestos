@@ -564,6 +564,7 @@ export interface OpcionesCalendario {
 const esCodigoPlausible = (t: string): boolean =>
   /^\d{4,12}$/.test(t) ||
   (/^[\p{L}\d]{3,16}$/u.test(t) && /\p{L}/u.test(t) && /\d/.test(t)) ||
+  /^\p{L}{1,5}[-_.]\d{1,5}$/u.test(t) ||
   /^emp[\s_.-]*\d+$/i.test(t);
 
 const f2 = (n: number) => String(n).padStart(2, '0');

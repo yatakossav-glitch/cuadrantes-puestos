@@ -729,3 +729,14 @@ La usuaria aportó un cuadrante real ya hecho, con códigos. **Ni el archivo ni 
 - **Máximo por franja de comida** observado: 5, 6 y 5 (antes 4, 4 y 3).
 - **LEGO:** los tramos de mañana empiezan a las 10:00, 10:57, 11:55, 12:52, 13:50 y 14:47.
 - El equipo de mañana o tarde cambia dentro de la misma semana: lo decide el turno de cada día (§13).
+
+## 16. Clave privada (códigos ↔ nombres)
+
+Regla: **los datos de la app solo llevan códigos; el nombre es una capa de pintado local.**
+- `src/clave/clave.ts` (puro): leer la clave (tabla con «Código», «Nombre» y, opcionales, «Nombre corto» y «Variantes»), traducir códigos enteros y
+  poner códigos a un horario pegado con nombres. `src/clave/excel.ts`: leer y traducir `.xlsx` con `DecompressionStream`, sin dependencias.
+- `src/ui/claveLocal.ts`: la clave vive en memoria y, si se pide, en su propia entrada de `localStorage` (`cuadrantes-puestos.clave-privada`).
+  **Nunca en `EstadoApp`**: así ninguna copia de seguridad puede contenerla. `instalarTraduccion` usa `options.vnode` de Preact para cambiar
+  códigos por nombres al pintar (texto, `title`, `aria-label`); `translate={false}` excluye un elemento. Los campos editables no se tocan.
+- «Exportar sin alias» pasa a estar marcada por defecto en Datos.
+- Excepción pedida por el usuario a «sin subir ni descargar archivos»: elegir el archivo de la clave o un Excel, y descargar el traducido. Todo es local.

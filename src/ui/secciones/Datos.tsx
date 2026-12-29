@@ -6,6 +6,7 @@ import { conservarAlias } from '../../persistencia/alias';
 import { CLAVE_ILEGIBLE } from '../../arranque';
 import { exportarRespaldo, importarRespaldo } from '../../persistencia/respaldo';
 import type { FechaISO } from '../../modelo/tipos';
+import { Clave } from './Clave';
 import { Confirmacion } from '../componentes/Confirmacion';
 import { IconoCopiar, IconoExportar, IconoImportar } from '../iconos';
 
@@ -41,7 +42,7 @@ function leerClave(clave: string): string | null {
 }
 
 export function Datos({ almacen, textoIlegible }: { almacen: AlmacenApp; textoIlegible?: () => string | null }) {
-  const [sinAlias, setSinAlias] = useState(false);
+  const [sinAlias, setSinAlias] = useState(true);
   const [copia, setCopia] = useState('');
   const [msgExportar, setMsgExportar] = useState<Mensaje | null>(null);
   const [generando, setGenerando] = useState(false);
@@ -172,6 +173,8 @@ export function Datos({ almacen, textoIlegible }: { almacen: AlmacenApp; textoIl
     <div>
       <h2>Datos</h2>
       <p class="ayuda">Los datos se guardan solo en este navegador. Haz copias de seguridad con regularidad.</p>
+
+      <Clave estado={almacen.obtener()} />
 
       {(ilegible !== null || leerClave(CLAVE_ILEGIBLE) !== null) && (
         <section class="tarjeta" aria-labelledby="titulo-ilegible">

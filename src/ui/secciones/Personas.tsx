@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { AlmacenApp } from '../estado';
 import { usarAlmacen } from '../usarAlmacen';
+import { nombreDe, usarClave } from '../claveLocal';
 import type { Equipo, EstadoApp, Id, Minutos, Persona, RestriccionPersona, TipoRestriccion } from '../../modelo/tipos';
 import { nuevoId } from '../../modelo/ids';
 import {
@@ -119,6 +120,7 @@ function nombresHabilitaciones(p: Persona, estado: EstadoApp): string {
 
 export function Personas({ almacen }: { almacen: AlmacenApp }) {
   const estado = usarAlmacen(almacen);
+  const { clave } = usarClave();
   const [seleccion, setSeleccion] = useState<Id | null>(null);
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   const [busqueda, setBusqueda] = useState('');
@@ -191,7 +193,7 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
     return estado.personas.filter((p) => {
       if (soloActivas && !p.activa) return false;
       if (filtroEquipo && p.equipo !== filtroEquipo) return false;
-      if (q && !p.codigo.toLowerCase().includes(q) && !(p.alias ?? '').toLowerCase().includes(q)) return false;
+      if (q && !p.codigo.toLowerCase().includes(q) && !(p.alias ?? '').toLowerCase().includes(q) && !(nombreDe(p.codigo) ?? '').toLowerCase().includes(q)) return false;
       if (filtroArea) {
         const enArea = p.habilitaciones.includes(filtroArea) ||
           estado.puestos.some((pu) => pu.areaId === filtroArea && p.habilitaciones.includes(pu.id));
@@ -199,7 +201,7 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
       }
       return true;
     });
-  }, [estado, busqueda, soloActivas, filtroEquipo, filtroArea]);
+  }, [estado, clave, busqueda, soloActivas, filtroEquipo, filtroArea]);
 
   /** Ejecuta la acción; si hay cambios sin guardar, antes pide confirmación. */
   function conConfirmacion(texto: string, accion: () => void) {
@@ -295,7 +297,7 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
         <h2 id="personas-titulo">Personas</h2>
         <div class="personas-filtros">
           <div class="campo">
-            <label for="personas-buscar">Buscar por código o alias</label>
+            <label for="personas-buscar">{clave ? 'Buscar por código o nombre' : 'Buscar por código o alias'}</label>
             <input
               id="personas-buscar"
               type="search"
@@ -338,7 +340,7 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
             <thead>
               <tr>
                 <th scope="col">Código</th>
-                <th scope="col">Alias</th>
+                <th scope="col">{clave ? 'Nombre' : 'Alias'}</th>
                 <th scope="col">Equipo</th>
                 <th scope="col">Habilitaciones</th>
                 <th scope="col" class="num">Restr.</th>
@@ -353,6 +355,7 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
                       type="button"
                       id={`fila-${p.id}`}
                       class="enlace-fila"
+                      translate={false}
                       aria-current={p.id === seleccion ? 'true' : undefined}
                       onClick={() => {
                         if (p.id !== seleccion) conConfirmacion(`Tienes cambios sin guardar en ${persona?.codigo ?? 'la ficha'}. ¿Descartarlos y abrir ${p.codigo}?`, () => seleccionar(p.id));
@@ -361,7 +364,7 @@ export function Personas({ almacen }: { almacen: AlmacenApp }) {
                       {p.codigo}
                     </button>
                   </td>
-                  <td>{p.alias ?? ''}</td>
+                  <td>{(clave && nombreDe(p.codigo)) ?? p.alias ?? ''}</td>
                   <td>{NOMBRES_EQUIPO[p.equipo]}</td>
                   <td>{nombresHabilitaciones(p, estado)}</td>
                   <td class="num">{p.restricciones.length}</td>

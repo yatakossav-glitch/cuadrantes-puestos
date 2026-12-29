@@ -23,6 +23,8 @@ import { Confirmacion } from '../componentes/Confirmacion';
 import { CampoFecha, CampoHora, CampoTexto, Interruptor, ListaErrores } from '../componentes/campos';
 import type { AlmacenApp } from '../estado';
 import { usarAlmacen } from '../usarAlmacen';
+import { ponerCodigosEnHorario, type HorarioConCodigos } from '../../clave/clave';
+import { usarClave } from '../claveLocal';
 import './Horarios.css';
 
 export interface PropsHorarios {
@@ -362,9 +364,17 @@ export function Horarios({ almacen, alIrASemana, peticion = null }: PropsHorario
   const cierresACrear = conCierres && horarios.length > 0 ? cierresNuevos(estado, diasSinNadie) : 0;
   const sinFigurar = useMemo(() => personasSinHorario(estado, horarios), [estado, horarios]);
 
+  const { clave } = usarClave();
+  const [emparejado, setEmparejado] = useState<HorarioConCodigos | null>(null);
+
   function leer(primerDia: FechaISO | null) {
     setPrimerDiaPuesto(primerDia);
-    setLeido({ texto: area.current?.value ?? '', primerDia, letras, usarLetras });
+    // Con la clave puesta, cada fila pasa a su código antes de leerla: el nombre no llega a los datos.
+    const pegado = area.current?.value ?? '';
+    const conCodigos = clave ? ponerCodigosEnHorario(pegado, clave) : null;
+    setEmparejado(conCodigos);
+    if (conCodigos) setConAlias(false);
+    setLeido({ texto: conCodigos?.texto ?? pegado, primerDia, letras, usarLetras });
     setDesdeElegido(null);
     setHastaElegido(null);
     setSemanaVista(null);
@@ -394,6 +404,7 @@ export function Horarios({ almacen, alIrASemana, peticion = null }: PropsHorario
     setConfirmando(false);
     setGuardado({ primera: aGuardar[0]!.lunes, semanas: aGuardar.length });
     setLeido(null);
+    setEmparejado(null);
     setPrimerDiaPuesto(null);
     if (area.current) area.current.value = '';
     setHayTexto(false);
@@ -462,6 +473,17 @@ export function Horarios({ almacen, alIrASemana, peticion = null }: PropsHorario
       {lectura && (
         <div class="hp-previa">
           <h3>2. Lo que se ha detectado</h3>
+          {emparejado && emparejado.emparejadas > 0 && (
+            <p>
+              {plural(emparejado.emparejadas, 'fila reconocida', 'filas reconocidas')} por el nombre con tu clave: se guardan solo con su código.
+            </p>
+          )}
+          {emparejado && emparejado.sinClave.length > 0 && (
+            <div class="mensaje aviso">
+              {plural(emparejado.sinClave.length, 'fila no está', 'filas no están')} en tu clave: {emparejado.sinClave.slice(0, 8).join(', ')}
+              {emparejado.sinClave.length > 8 ? '…' : ''}. Añade a esas personas a tu archivo de la clave y vuelve a leer; si no, se guardarán con ese número.
+            </div>
+          )}
           <ListaErrores errores={lectura.errores} titulo="Hay que corregir antes de guardar:" />
           {lectura.filas.length > 0 && (
             <p aria-live="polite">

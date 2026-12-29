@@ -298,11 +298,24 @@ Si no sale nada, la semana está vacía en ese formato.
 
 ## 8. Privacidad
 
-- Las personas se identifican **solo con códigos EMP-xx**. No escribas nombres reales.
+- Los datos de la app llevan **solo códigos**. Los nombres salen de tu clave privada, que se queda en tu dispositivo.
 - El **alias** es opcional. Solo vive en este navegador. Si lo escribes, usa algo que solo tú entiendas.
 - En la copia de seguridad, marca **Exportar sin alias** si no quieres que viaje.
 - En las **notas** de restricciones e incidencias **nunca escribas motivos** (salud, familia, permisos…). Solo lo necesario para planificar: «no puede los jueves».
 - Nada sale del navegador: la aplicación no usa Internet.
+
+### Ver nombres en vez de códigos (clave privada)
+
+1. Ten un Excel con una columna «Código» y otra «Nombre». Puede llevar también «Nombre corto» (para las casillas) y «Variantes» (otras formas de escribirlo).
+2. En **Datos**, tarjeta **Nombres de la plantilla**, elige ese archivo. Se lee en tu dispositivo y no se envía a ningún sitio.
+3. Si el móvil o el ordenador es tuyo, marca **Recordar la clave en este dispositivo**. En uno compartido no la marques: se olvida al cerrar la página.
+4. Arriba, **Ver códigos** y **Ver nombres** cambian lo que se ve en pantalla.
+
+- **Copiar para Excel** te deja elegir: con nombres para el equipo, o solo códigos para soporte o una IA.
+- **Poner nombres a un Excel con códigos** descarga una copia de ese Excel con los nombres puestos.
+- Al pegar el horario en **Horarios**, cada fila se reconoce por el nombre y se guarda con su código. Si alguien no está en la clave, la app te avisa.
+- La copia de seguridad no incluye la clave. En otro dispositivo, carga la copia y después la clave.
+- **Olvidar la clave** la borra de ese dispositivo.
 
 ---
 

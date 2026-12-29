@@ -2,6 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { tablaPlana, tablaPorArea, tablaPorPersona, type TablaExportada } from '../../exportar/excel';
 import { copiarTabla } from '../../exportar/portapapeles';
 import type { Config, EstadoApp, FechaISO } from '../../modelo/tipos';
+import { conNombres, usarClave } from '../claveLocal';
 import { IconoCopiar } from '../iconos';
 
 type Formato = 'area' | 'persona' | 'plano';
@@ -21,17 +22,24 @@ export function CopiarExcel({ estado, lunes, copiar = copiarTabla }: PropsCopiar
   const [areaId, setAreaId] = useState<string>(areas[0]?.id ?? '');
   const [disposicion, setDisposicion] = useState<Config['exportacionArea']>(estado.config.exportacionArea);
   const [sinAlias, setSinAlias] = useState(true);
+  const { clave } = usarClave();
+  const [paraEquipo, setParaEquipo] = useState(true);
   const [mensaje, setMensaje] = useState<{ texto: string; error: boolean } | null>(null);
 
   // Sin áreas activas no hay formato «por área»: se pasa a «por persona».
   const formato: Formato = formatoElegido === 'area' && areas.length === 0 ? 'persona' : formatoElegido;
   const areaEfectiva = areas.some((a) => a.id === areaId) ? areaId : (areas[0]?.id ?? '');
-  const tabla = useMemo<TablaExportada>(() => {
-    const o = { sinAlias };
+  const base = useMemo<TablaExportada>(() => {
+    // Con la clave puesta, el nombre sale de ella: el alias sobra (y nunca debe ir en la versión con códigos).
+    const o = { sinAlias: sinAlias || clave !== null };
     if (formato === 'area') return tablaPorArea(estado, lunes, areaEfectiva, disposicion, o);
     if (formato === 'persona') return tablaPorPersona(estado, lunes, o);
     return tablaPlana(estado, lunes, o);
-  }, [estado, lunes, formato, areaEfectiva, disposicion, sinAlias]);
+  }, [estado, lunes, formato, areaEfectiva, disposicion, sinAlias, clave]);
+  const tabla = useMemo<TablaExportada>(
+    () => (clave && paraEquipo ? { ...base, filas: base.filas.map((f) => f.map(conNombres)) } : base),
+    [base, clave, paraEquipo],
+  );
 
   const cambiar = <T,>(poner: (v: T) => void) => (v: T) => {
     poner(v);
@@ -99,10 +107,24 @@ export function CopiarExcel({ estado, lunes, copiar = copiarTabla }: PropsCopiar
               </div>
             </>
           )}
-          <div class="casilla">
-            <input id="copiar-sin-alias" type="checkbox" checked={sinAlias} onChange={(e) => cambiar(setSinAlias)(e.currentTarget.checked)} />
-            <label for="copiar-sin-alias">Exportar sin alias</label>
-          </div>
+          {clave ? (
+            <fieldset class="campo">
+              <legend>¿Para quién es?</legend>
+              <div class="casilla">
+                <input type="radio" id="copiar-equipo" name="copiar-para" checked={paraEquipo} onChange={() => cambiar(setParaEquipo)(true)} />
+                <label for="copiar-equipo">Para el equipo: con nombres</label>
+              </div>
+              <div class="casilla">
+                <input type="radio" id="copiar-codigos" name="copiar-para" checked={!paraEquipo} onChange={() => cambiar(setParaEquipo)(false)} />
+                <label for="copiar-codigos">Para soporte o una IA: solo códigos</label>
+              </div>
+            </fieldset>
+          ) : (
+            <div class="casilla">
+              <input id="copiar-sin-alias" type="checkbox" checked={sinAlias} onChange={(e) => cambiar(setSinAlias)(e.currentTarget.checked)} />
+              <label for="copiar-sin-alias">Exportar sin alias</label>
+            </div>
+          )}
           {sinContenido && <p class="ayuda">Esta semana no tiene nada que copiar en este formato.</p>}
           <p class="ayuda">Vista previa de {tabla.titulo} (primeras {previa.length} de {tabla.filas.length} filas)</p>
           <div style={{ overflowX: 'auto', maxWidth: '100%' }} tabIndex={0} role="region" aria-label="Vista previa de la tabla">
@@ -110,7 +132,7 @@ export function CopiarExcel({ estado, lunes, copiar = copiarTabla }: PropsCopiar
               <tbody>
                 {previa.map((fila, i) => (
                   <tr key={i}>
-                    {fila.map((c, j) => (i === 0 ? <th key={j} scope="col">{c}</th> : <td key={j}>{c}</td>))}
+                    {fila.map((c, j) => (i === 0 ? <th key={j} scope="col" translate={false}>{c}</th> : <td key={j} translate={false}>{c}</td>))}
                   </tr>
                 ))}
               </tbody>
